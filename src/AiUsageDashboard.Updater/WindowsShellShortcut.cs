@@ -156,7 +156,7 @@ internal static class WindowsShellShortcut
 			Guid persistFileId = PersistFileInterfaceId;
 			Marshal.ThrowExceptionForHR(Marshal.QueryInterface(
 				shellLink,
-				ref persistFileId,
+				in persistFileId,
 				out persistFile));
 			operation(shellLink, persistFile);
 		}

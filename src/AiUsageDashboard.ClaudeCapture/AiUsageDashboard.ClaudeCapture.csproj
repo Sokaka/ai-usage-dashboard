@@ -2,17 +2,12 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>AiUsageDashboard.ClaudeCapture</AssemblyName>
     <RootNamespace>AiUsageDashboard.ClaudeCapture</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-
-  <!-- ClaudeCapture 與 App、Setup 共用 self-contained runtime 目錄，JSON 套件版本必須一致。 -->
-  <ItemGroup>
-    <PackageReference Include="System.Text.Json" Version="10.0.12" />
-  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\AiUsageDashboard.Core\AiUsageDashboard.Core.csproj" />

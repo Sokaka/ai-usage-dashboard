@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "termsVersion": "2026-09-06.1",
+  "termsVersion": "2026-12-09.1",
   "documents": [
     {
       "id": "own-mit",
@@ -12,43 +12,22 @@
     {
       "id": "supplemental",
       "path": "third-party-notices/MICROSOFT-SUPPLEMENTAL-TERMS.txt",
-      "sha256": "71ff741cd740d8f9270f451435662dbdfa475ef5612fc12c10893f6fc5eeb44d",
+      "sha256": "ad8643a49dd035a0789a8feedd88e938c3a78971ed35df910c73d3754171808b",
       "source": "https://github.com/Sokaka/ai-usage-dashboard",
-      "readable": true
-    },
-    {
-      "id": "dotnet8-mit",
-      "path": "third-party-notices/DOTNET-8-MIT-LICENSE.txt",
-      "sha256": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
-      "source": "https://www.nuget.org/packages/Microsoft.NETCore.App.Runtime.win-x64/8.0.33",
-      "readable": true
-    },
-    {
-      "id": "dotnet8-notices",
-      "path": "third-party-notices/DOTNET-8-THIRD-PARTY-NOTICES.txt",
-      "sha256": "b60b2912da28eaa6518593c9e2efb5334ee062d3c42e80d8fdfa806b3dc52977",
-      "source": "https://www.nuget.org/packages/Microsoft.NETCore.App.Runtime.win-x64/8.0.33",
-      "readable": true
-    },
-    {
-      "id": "dotnet8-library",
-      "path": "third-party-notices/DOTNET-8-LIBRARY-LICENSE.txt",
-      "sha256": "7f6839a61ce892b79c6549e2dc5a81fdbd240a0b260f8881216b45b7fda8b45d",
-      "source": "https://builds.dotnet.microsoft.com/dotnet/Runtime/8.0.33/dotnet-runtime-8.0.33-win-x64.zip",
       "readable": true
     },
     {
       "id": "dotnet10-mit",
       "path": "third-party-notices/DOTNET-10-MIT-LICENSE.txt",
       "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
-      "source": "https://raw.githubusercontent.com/dotnet/dotnet/95017c711e6afc1085133d440e42b4bd78155701/src/runtime/LICENSE.TXT",
+      "source": "https://raw.githubusercontent.com/dotnet/dotnet/44525024595742ebe09023abe709df51de65009b/src/runtime/LICENSE.TXT",
       "readable": true
     },
     {
       "id": "dotnet10-notices",
       "path": "third-party-notices/DOTNET-10-THIRD-PARTY-NOTICES.txt",
       "sha256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21",
-      "source": "https://www.nuget.org/packages/System.Text.Json/10.0.12",
+      "source": "https://www.nuget.org/packages/Microsoft.Extensions.DependencyInjection.Abstractions/10.0.2",
       "readable": true
     },
     {
@@ -99,6 +78,62 @@
       "sha256": "2510b446bc1f0cf9702453075d20cd88631e20e5642658edb7325d9c1eb534f7",
       "source": "https://raw.githubusercontent.com/github/copilot-sdk/a550258d5c37bd662197536992a23d633bfe5804/LICENSE",
       "readable": true
+    },
+    {
+      "id": "dotnet10-runtime-mit",
+      "path": "third-party-notices/DOTNET-10-RUNTIME-MIT-LICENSE.txt",
+      "sha256": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
+      "source": "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.runtime.win-x64/10.0.16/microsoft.netcore.app.runtime.win-x64.10.0.16.nupkg",
+      "readable": true
+    },
+    {
+      "id": "dotnet10-runtime-notices",
+      "path": "third-party-notices/DOTNET-10-RUNTIME-THIRD-PARTY-NOTICES.txt",
+      "sha256": "30223b42688d7bd349b4dcf0008ee14b4f2364a6a7fc504ee2e4276f873c7e20",
+      "source": "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.runtime.win-x64/10.0.16/microsoft.netcore.app.runtime.win-x64.10.0.16.nupkg",
+      "readable": true
+    },
+    {
+      "id": "dotnet10-library",
+      "path": "third-party-notices/DOTNET-10-LIBRARY-LICENSE.txt",
+      "sha256": "7f6839a61ce892b79c6549e2dc5a81fdbd240a0b260f8881216b45b7fda8b45d",
+      "source": "https://builds.dotnet.microsoft.com/dotnet/Runtime/10.0.16/dotnet-runtime-10.0.16-win-x64.zip",
+      "readable": true
+    },
+    {
+      "id": "dotnet10-runtime-aggregate-notices",
+      "path": "third-party-notices/DOTNET-10-RUNTIME-AGGREGATE-NOTICES.txt",
+      "sha256": "387f2a4d457d0885d65589c117dab1bb9f36f2b8e0dfdcf807855078b05f5450",
+      "source": "https://builds.dotnet.microsoft.com/dotnet/Runtime/10.0.16/dotnet-runtime-10.0.16-win-x64.zip",
+      "readable": true
+    },
+    {
+      "id": "windowsdesktop10-mit",
+      "path": "third-party-notices/WINDOWSDESKTOP-10-MIT-LICENSE.txt",
+      "sha256": "a89886665765362eb77e0f8e26602c924520041d1711b2eedc136434fe4d01ab",
+      "source": "https://api.nuget.org/v3-flatcontainer/microsoft.windowsdesktop.app.runtime.win-x64/10.0.16/microsoft.windowsdesktop.app.runtime.win-x64.10.0.16.nupkg",
+      "readable": true
+    },
+    {
+      "id": "wpf10-notices",
+      "path": "third-party-notices/WPF-10-THIRD-PARTY-NOTICES.txt",
+      "sha256": "d23dba2fee20c6b59d8f7088ee9ed372459c952a319b7ca90f3eec370cc76eb9",
+      "source": "https://raw.githubusercontent.com/dotnet/dotnet/70751fcf866e05a69b085a8d9e233b5da81aef80/src/wpf/THIRD-PARTY-NOTICES.TXT",
+      "readable": true
+    },
+    {
+      "id": "winforms10-notices",
+      "path": "third-party-notices/WINFORMS-10-THIRD-PARTY-NOTICES.txt",
+      "sha256": "5a412b38efae0b162dc0893b319023f4cd14a8985a0f9f9ae01ac052b37a36eb",
+      "source": "https://raw.githubusercontent.com/dotnet/dotnet/70751fcf866e05a69b085a8d9e233b5da81aef80/src/winforms/THIRD-PARTY-NOTICES.TXT",
+      "readable": true
+    },
+    {
+      "id": "dotnet10-runtime-provenance",
+      "path": "third-party-notices/DOTNET-10-RUNTIME-PROVENANCE.json",
+      "sha256": "5be1c25192b47ba95385a03a203ff22ddcb1c20b43258bfc24b0a6abce1d9779",
+      "source": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json",
+      "readable": false
     }
   ],
   "components": [
@@ -127,7 +162,7 @@
     {
       "id": "microsoft-terms",
       "name": "Microsoft component supplemental terms",
-      "version": "2026-09-06.1",
+      "version": "2026-12-09.1",
       "profiles": [
         "app",
         "updater",
@@ -145,9 +180,9 @@
       "notes": ""
     },
     {
-      "id": "dotnet8",
+      "id": "dotnet10",
       "name": "Microsoft.NETCore.App.Runtime.win-x64",
-      "version": "8.0.33",
+      "version": "10.0.16",
       "profiles": [
         "app",
         "updater",
@@ -155,9 +190,11 @@
         "installer"
       ],
       "documents": [
-        "dotnet8-mit",
-        "dotnet8-notices",
-        "dotnet8-library"
+        "dotnet10-runtime-mit",
+        "dotnet10-runtime-notices",
+        "dotnet10-library",
+        "dotnet10-runtime-aggregate-notices",
+        "dotnet10-runtime-provenance"
       ],
       "files": [
         "coreclr.dll",
@@ -171,16 +208,19 @@
       "notes": "The .NET Library license applies to coreclr.dll, DiaSymReader natives and the runtime in single-file binaries; other .NET runtime files use MIT, subject to their notices."
     },
     {
-      "id": "windowsdesktop8",
+      "id": "windowsdesktop10",
       "name": "Microsoft.WindowsDesktop.App.Runtime.win-x64",
-      "version": "8.0.33",
+      "version": "10.0.16",
       "profiles": [
         "app",
         "installer"
       ],
       "documents": [
-        "dotnet8-mit",
-        "dotnet8-library",
+        "windowsdesktop10-mit",
+        "dotnet10-library",
+        "wpf10-notices",
+        "winforms10-notices",
+        "dotnet10-runtime-provenance",
         "windows-sdk-license",
         "windows-sdk-redist",
         "windows-sdk-license-original",
@@ -195,7 +235,7 @@
       "deliveryTargets": [
         "app-zip"
       ],
-      "notes": "The first three natives use .NET Library terms; D3DCompiler_47_cor3.dll uses Windows SDK terms. Other WindowsDesktop binaries use MIT. SDK text is a readable transcription; the accompanying HTML preserves the retrieved original."
+      "notes": "The first three natives use .NET Library terms; D3DCompiler_47_cor3.dll uses Windows SDK terms. Other WindowsDesktop binaries use MIT. SDK text is a readable transcription; the accompanying HTML preserves the retrieved original. The runtime package contains no separate notices file; the WPF and Windows Forms notices from its exact repository commit are retained conservatively, without claiming every listed dependency is shipped."
     },
     {
       "id": "microsoft.extensions.dependencyinjection.abstractions",
@@ -215,7 +255,7 @@
       "deliveryTargets": [
         "app-zip"
       ],
-      "notes": "Copyright Microsoft Corporation; package third-party notices retained verbatim. The included .NET 10.0.2 and 10.0.12 package notices are byte-identical and share one delivered file."
+      "notes": "Copyright Microsoft Corporation; the included 10.0.2 package third-party notices are byte-identical and share one delivered file, retained verbatim."
     },
     {
       "id": "microsoft.extensions.logging.abstractions",
@@ -235,90 +275,7 @@
       "deliveryTargets": [
         "app-zip"
       ],
-      "notes": "Copyright Microsoft Corporation; package third-party notices retained verbatim. The included .NET 10.0.2 and 10.0.12 package notices are byte-identical and share one delivered file."
-    },
-    {
-      "id": "system.diagnostics.diagnosticsource",
-      "name": "System.Diagnostics.DiagnosticSource",
-      "version": "10.0.2",
-      "profiles": [
-        "app",
-        "installer"
-      ],
-      "documents": [
-        "dotnet10-mit",
-        "dotnet10-notices"
-      ],
-      "files": [
-        "System.Diagnostics.DiagnosticSource.dll"
-      ],
-      "deliveryTargets": [
-        "app-zip"
-      ],
-      "notes": "Copyright Microsoft Corporation; package third-party notices retained verbatim. The included .NET 10.0.2 and 10.0.12 package notices are byte-identical and share one delivered file."
-    },
-    {
-      "id": "system.io.pipelines",
-      "name": "System.IO.Pipelines",
-      "version": "10.0.12",
-      "profiles": [
-        "app",
-        "claude-capture",
-        "installer"
-      ],
-      "documents": [
-        "dotnet10-mit",
-        "dotnet10-notices"
-      ],
-      "files": [
-        "System.IO.Pipelines.dll"
-      ],
-      "deliveryTargets": [
-        "app-zip"
-      ],
-      "notes": "Copyright Microsoft Corporation; package third-party notices retained verbatim. The included .NET 10.0.2 and 10.0.12 package notices are byte-identical and share one delivered file."
-    },
-    {
-      "id": "system.text.encodings.web",
-      "name": "System.Text.Encodings.Web",
-      "version": "10.0.12",
-      "profiles": [
-        "app",
-        "claude-capture",
-        "installer"
-      ],
-      "documents": [
-        "dotnet10-mit",
-        "dotnet10-notices"
-      ],
-      "files": [
-        "System.Text.Encodings.Web.dll"
-      ],
-      "deliveryTargets": [
-        "app-zip"
-      ],
-      "notes": "Copyright Microsoft Corporation; package third-party notices retained verbatim. The included .NET 10.0.2 and 10.0.12 package notices are byte-identical and share one delivered file."
-    },
-    {
-      "id": "system.text.json",
-      "name": "System.Text.Json",
-      "version": "10.0.12",
-      "profiles": [
-        "app",
-        "claude-capture",
-        "installer"
-      ],
-      "documents": [
-        "dotnet10-mit",
-        "dotnet10-notices"
-      ],
-      "files": [
-        "System.Text.Json.dll"
-      ],
-      "deliveryTargets": [
-        "app-zip"
-      ],
-      "notes": "Copyright Microsoft Corporation; package third-party notices retained verbatim. The included .NET 10.0.2 and 10.0.12 package notices are byte-identical and share one delivered file."
+      "notes": "Copyright Microsoft Corporation; the included 10.0.2 package third-party notices are byte-identical and share one delivered file, retained verbatim."
     },
     {
       "id": "extensions-ai",

@@ -25,6 +25,18 @@
 
 `未驗證` 或 `待驗證` 表示尚無可追溯的同版成品官方 CLI 登入與用量實測紀錄，不代表已知不相容。安裝測試、離線授權匯出及模擬回應不能代填真人實測結果。
 
+### 1.0.29（候選準備）
+
+本版準備將 App、Updater 與所有工具移至 .NET 10 LTS，SDK `10.0.405`、runtime `10.0.16`；Claude 用量文字支援分隔的非核心附加說明。CLI 版本要求及來源、簽章、帳號隔離與用量安全檢查維持既有契約。尚未發布，不沿用前版實測結果；驗證範圍見 [1.0.29 版本說明](releases/1.0.29.md)。
+
+| 平台 | CLI 版本紀錄 | 真人登入 | 用量查詢 |
+| --- | --- | --- | --- |
+| Claude | 未以本版成品實測 | 未驗證 | 未驗證 |
+| Codex | 未以本版成品實測 | 未驗證 | 未驗證 |
+| GitHub Copilot | 未以本版成品實測；App 固定 SDK `1.0.11` | 未驗證 | 未驗證 |
+| Grok | 未以本版成品實測 | 未驗證 | 未驗證 |
+| Antigravity | 未以本版成品實測 | 未驗證 | 未驗證 |
+
 ### 1.0.28
 
 本表對應 `1.0.28 / sequence 1042`；已正式公開為 stable／latest，沿用同一組凍結成品。[App source `206d48cd2b095ee3ce0a636e561cb321efca56a1`](https://github.com/Sokaka/ai-usage-dashboard/commit/206d48cd2b095ee3ce0a636e561cb321efca56a1)；[候選 workflow](https://github.com/Sokaka/ai-usage-dashboard/actions/runs/42770678796/attempts/1) run `42770678796` attempt `1`，Release ID `440031730`。Updater 沿用前版 `1.0.27` 交付的 `1.0.23` Updater 原始 bytes，未重新建置、重簽或替換；[Updater source `9316a9aa47e05795bc15d81bc257644a9f627089`](https://github.com/Sokaka/ai-usage-dashboard/commit/9316a9aa47e05795bc15d81bc257644a9f627089)。SDK 固定為 `8.0.427`、內附 runtime 為 `8.0.33`。CLI 版本要求維持不變；完整結果見 [1.0.28 版本說明](releases/1.0.28.md)。

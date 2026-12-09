@@ -10,7 +10,7 @@
 
 | 元件 | 內部版本政策與支援範圍 |
 | --- | --- |
-| AI Usage | 有版本編號、自帶執行環境的 Windows x64 套件；目前使用 .NET 8.0.33，僅支援至 2026-11-10 |
+| AI Usage | 有版本編號、自帶執行環境的 Windows x64 套件；目前使用 .NET 10.0.16 LTS，支援至 2028-11-14 |
 | Claude | 相容性基準 `2.1.169`；官方 Claude Code `>=2.1.169` 才有需要的 `--safe-mode`；來源 ACL 安全時直接執行官方原始 EXE，否則執行經驗證的受保護副本；簽署者須為 `Anthropic, PBC`；Claude.ai Pro／Max／Team；Enterprise 可辨識，但目前不提供 `/usage`；實驗性輪詢 |
 | Codex | 相容性基準 `0.144.1`；可確認為官方 `codex-cli x.y.z` 的三段式正式版本都會先實測；direct-source lease 只接受 `OpenAI OpCo, LLC` 簽署且通過官方 installer layout ACL 的實體 EXE；實驗性 `app-server` 串接 |
 | Grok | 相容性基準 `1.0.3`；可信任的官方版本即使版號不同或無法解析，仍先測試 ACP 通訊；只接受預設安裝位置、`X.AI LLC` 或 `X Corp.` 的有效簽章並直接鎖定官方原始 EXE；實驗性多帳號串接 |
@@ -191,7 +191,7 @@ AI Usage 不會安裝或讀取 status line，不會附帶 AGY capture EXE，也�
 
 ### App 內建更新檢查
 
-執行正式發布腳本時使用 PowerShell 7.4 以上的 `pwsh`。Windows PowerShell 5.1 不支援成品使用的 .NET 8 assembly inspection，三個發布入口會在任何發布工作前停止。
+執行正式發布腳本時使用 PowerShell 7.6 以上、以 .NET 10 或更新 runtime 執行的 `pwsh`。三個發布入口會先驗證 PowerShell 與實際 host runtime，再載入成品及 SDK assembly。
 
 Production App 與 Updater 必須使用相同的 `FeedUrl`、`Channel` 與外部 `TrustedKeysFile`。`tools\Publish-Internal.ps1` 要求明確提供三項；`tools\Publish-UpdateBundle.ps1` 的 `Channel` 預設為 `stable`，省略 `FeedUrl` 時會使用該 channel 的 GitHub latest download URL，但仍須提供外部 `TrustedKeysFile`。建立新版 Updater 時，bundle 會把同一組值交給 App 與 Updater 的 publish 入口；沿用前版 Updater 時，會核對前版 signed feed、EXE、來源及 installer 條款。URL 或 trust store 無效時會停止，App package gate 也會從已發布 DLL 讀回 feed／channel metadata 與 embedded trust bytes 逐值核對。一般 dev build 可不嵌入，About 會標成此 build 無更新來源。App 只讀取並驗證 signed feed，不下載 artifacts，也不接受本機 cache 提供 URL 或安裝決策。
 

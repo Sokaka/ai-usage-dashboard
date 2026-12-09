@@ -31,6 +31,9 @@ internal static class ClaudeUsageTextParser
 	private const string SubscriptionGuard =
 		"You are currently using your subscription to power your Claude Code usage";
 	private static readonly TimeSpan FreshResultGrace = TimeSpan.FromMinutes(10);
+	private static readonly Regex QuotaCoreMarkerRegex = new(
+		"%|\\b(?:used|resets?)\\b|Current (?:session|week)",
+		RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 	private static readonly Regex ResetRegex = new(
 		"^(?<month>Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) " +
 		"(?<day>[1-9]|[12][0-9]|3[01]), " +
@@ -42,7 +45,7 @@ internal static class ClaudeUsageTextParser
 		TimeSpan.FromHours(5) + TimeSpan.FromMinutes(10);
 	private static readonly Regex SessionRegex = new(
 		"^Current session: (?<percent>100|[0-9]{1,2})% used" +
-		"(?: · resets (?<reset>.+))?$",
+		"(?: · (?<details>.+))?$",
 		RegexOptions.Compiled | RegexOptions.CultureInvariant);
 	private static readonly TimeSpan StaleResultGrace = TimeSpan.FromMinutes(65);
 	private static readonly TimeSpan WeekMaximumWindow =
@@ -50,7 +53,7 @@ internal static class ClaudeUsageTextParser
 	private static readonly Regex WeekRegex = new(
 		"^Current week \\((?<bucket>[^()\\p{Cc}\\p{Cf}]{1,128})\\): " +
 		"(?<percent>100|[0-9]{1,2})% used" +
-		"(?: · resets (?<reset>.+))?$",
+		"(?: · (?<details>.+))?$",
 		RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
 	internal static Result Parse(
@@ -223,18 +226,48 @@ internal static class ClaudeUsageTextParser
 
 	private static string? GetResetText(Match quotaMatch, double usedPercent)
 	{
-		if (quotaMatch.Groups["reset"].Success)
+		string? resetText = null;
+		Group details = quotaMatch.Groups["details"];
+
+		if (details.Success)
 		{
-			return quotaMatch.Groups["reset"].Value;
+			foreach (string detail in details.Value.Split(" · ", StringSplitOptions.TrimEntries))
+			{
+				const string resetPrefix = "resets ";
+
+				if (detail.StartsWith(resetPrefix, StringComparison.Ordinal))
+				{
+					if ((resetText is not null) || (detail.Length == resetPrefix.Length))
+					{
+						throw new InvalidDataException(
+							"Claude `/usage` quota 包含重複或空白的 reset time。");
+					}
+
+					resetText = detail[resetPrefix.Length..];
+					if (QuotaCoreMarkerRegex.IsMatch(resetText))
+					{
+						throw new InvalidDataException(
+							"Claude `/usage` reset time 包含無法辨識或重複的核心欄位。");
+					}
+					continue;
+				}
+
+				// 說明片段可擴充，但不能隱藏損壞或重複的核心用量欄位。
+				if ((detail.Length == 0) || QuotaCoreMarkerRegex.IsMatch(detail))
+				{
+					throw new InvalidDataException(
+						"Claude `/usage` quota 的附加片段包含空白或無法辨識的核心欄位。");
+				}
+			}
 		}
 
-		if (usedPercent == 0)
+		if ((resetText is null) && (usedPercent != 0))
 		{
-			return null;
+			throw new InvalidDataException(
+				"Claude `/usage` 非零 quota 缺少 reset time。");
 		}
 
-		throw new InvalidDataException(
-			"Claude `/usage` 非零 quota 缺少 reset time。");
+		return resetText;
 	}
 
 	private static TimeZoneInfo? GetTimeZone(string id)

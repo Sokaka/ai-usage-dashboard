@@ -32,6 +32,9 @@ jobs:
         with:
           global-json-file: global.json
 
+      - name: Set up PowerShell build host
+        uses: ./.github/actions/setup-build-host
+
       - name: Check Git history for secrets
         id: repository_history
         shell: pwsh

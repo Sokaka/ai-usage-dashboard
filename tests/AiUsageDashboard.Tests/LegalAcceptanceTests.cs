@@ -66,7 +66,7 @@ public sealed class LegalAcceptanceTests : IDisposable
 	}
 
 	[Fact]
-	public void UpdaterAcceptanceDoesNotAuthorizeClaudeSharedJsonDependencies()
+	public void UpdaterAcceptanceCoversClaudeCaptureForSharedFrameworkTerms()
 	{
 		LegalAcceptanceStore store = CreateStore("S-1-5-21-test-user-a");
 		LegalCatalog updater = LegalCatalog.Load(LegalProfile.Updater);
@@ -74,20 +74,19 @@ public sealed class LegalAcceptanceTests : IDisposable
 		LegalCatalog claude = LegalCatalog.Load(LegalProfile.ClaudeCapture);
 
 		Assert.True(store.IsAccepted(updater));
-		Assert.False(store.IsAccepted(claude));
-		Assert.Equal(LegalCommandLine.AcceptanceRequiredExitCode,
-			LegalCallbackGate.CheckAcceptance(() => claude, () => store));
+		Assert.True(store.IsAccepted(claude));
+		Assert.Equal(updater.Digest, claude.Digest);
+		Assert.Equal(0, LegalCallbackGate.CheckAcceptance(() => claude, () => store));
 	}
 
 	[Fact]
-	public void ClaudeCaptureTermsCoverJsonDependenciesWithoutDesktopOrCopilotComponents()
+	public void ClaudeCaptureTermsCoverFrameworkWithoutDesktopOrCopilotComponents()
 	{
 		LegalCatalog claude = LegalCatalog.Load(LegalProfile.ClaudeCapture);
 		string[] componentIds = claude.Components.Select(component => component.Id)
 			.Order(StringComparer.Ordinal).ToArray();
 
-		Assert.Equal(["dashboard", "dotnet8", "microsoft-terms", "system.io.pipelines",
-			"system.text.encodings.web", "system.text.json"], componentIds);
+		Assert.Equal(["dashboard", "dotnet10", "microsoft-terms"], componentIds);
 		Assert.Contains("claude-capture", claude.GetReadableText(), StringComparison.Ordinal);
 	}
 
@@ -168,7 +167,7 @@ public sealed class LegalAcceptanceTests : IDisposable
 	public void InstallerScopeIncludesDestinationAppTermsBeforePayloadInstallation()
 	{
 		LegalCatalog installer = LegalCatalog.Load(LegalProfile.Installer);
-		Assert.Contains(installer.Components, component => component.Id == "windowsdesktop8");
+		Assert.Contains(installer.Components, component => component.Id == "windowsdesktop10");
 		Assert.Contains(installer.Components, component => component.Id == "copilot-sdk");
 		Assert.DoesNotContain(installer.Components, component => component.Id == "copilot-cli");
 		Assert.DoesNotContain(installer.Documents, document => document.Id == "copilot-cli");

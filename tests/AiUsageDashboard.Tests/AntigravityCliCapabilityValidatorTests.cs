@@ -378,6 +378,8 @@ public sealed class AntigravityCliCapabilityValidatorTests
 				name,
 				"PATH",
 				StringComparison.OrdinalIgnoreCase));
+		Assert.DoesNotContain(startInfo.Environment.Keys, name =>
+			name.StartsWith("DOTNET_ROOT", StringComparison.OrdinalIgnoreCase));
 	}
 
 	[Fact]
@@ -1014,6 +1016,38 @@ public sealed class AntigravityCliCapabilityValidatorTests
 				StringComparison.OrdinalIgnoreCase),
 			$"Unexpected signer subject: {inspection.SignerSubject}");
 		Assert.Matches("^[0-9A-F]{40}$", inspection.SignerThumbprint);
+	}
+
+	[Fact]
+	public async Task WindowsInspector_WithTamperedSignedDotNetHost_RejectsSignature()
+	{
+		const int dosStubOffset = 64;
+		string sourcePath = Path.Combine(
+			Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+			"dotnet",
+			"dotnet.exe");
+		Assert.True(File.Exists(sourcePath),
+			$"The signed-system-executable fixture is unavailable: {sourcePath}");
+		WindowsAntigravityExecutableInspector inspector = new();
+		AntigravityExecutableInspection original = await inspector.InspectAsync(
+			sourcePath,
+			CancellationToken.None);
+		Assert.True(original.WinVerifyTrustStatus == 0,
+			$"The original fixture is not trusted: 0x{unchecked((uint)original.WinVerifyTrustStatus):X8}.");
+
+		using TemporaryDirectory temporaryDirectory = new();
+		string tamperedPath = Path.Combine(temporaryDirectory.Path, "tampered-host.exe");
+		byte[] executableBytes = await File.ReadAllBytesAsync(sourcePath);
+		Assert.True(executableBytes.Length > dosStubOffset);
+		executableBytes[dosStubOffset] ^= 1;
+		await File.WriteAllBytesAsync(tamperedPath, executableBytes);
+
+		AntigravityExecutableInspection tampered = await inspector.InspectAsync(
+			tamperedPath,
+			CancellationToken.None);
+
+		Assert.NotEqual(0, tampered.WinVerifyTrustStatus);
+		Assert.NotEqual(original.Sha256, tampered.Sha256);
 	}
 
 	private static string CreateExecutable(TemporaryDirectory temporaryDirectory)

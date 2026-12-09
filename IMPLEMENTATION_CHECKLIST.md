@@ -10,6 +10,14 @@
 
 標準安裝提供開始選單捷徑；浮窗與系統匣提供「關於 AI Usage」，可查看及複製完整版本、開啟使用說明與 Releases／問題回報入口。README 包含合成畫面預覽與安裝方式對照，並提供支援、安全回報文件及 Issue 表單。這些公開入口與首輪 Copilot 訂閱解析修正始於正式版本 `1.0.3 / sequence 1017`；本次 `1.0.28 / sequence 1042` 修正 Grok CLI 新舊簽章者相容性，已沿用同一組凍結成品正式公開為 stable／latest。
 
+### .NET 10 LTS 與 Claude 用量附加說明（1.0.29 候選）
+
+- [x] Claude 用量文字採分段解析，保留新舊格式、optional session、必要週額度與核心欄位拒絕規則；去識別回歸已移入。
+- [x] SDK、14 個 project、runtime、PowerShell 封裝與實際元件授權完成本機同步驗證；Release build 無警告，4,947 項測試通過，production line coverage 74.93%。
+- [ ] 同 source 完整 Windows CI、coverage ≥70%、封裝及授權匯出通過。
+- [ ] 新 App 與新 Updater 的原凍結成品、正式匿名下載及 feed 驗簽通過。
+- [ ] 從 `1.0.28` 更新、維護 Updater、帳號／快取／偏好保留及兩張 Claude 卡片實測；結果與未驗範圍另記 [1.0.29 版本說明](docs/releases/1.0.29.md)。
+
 ### Grok CLI 新舊簽章者相容性（1.0.28）
 
 - [x] 修正新版 Grok CLI 使用 `X Corp.` 簽章者後，被誤判為需要安裝或更新的問題。同時接受 `X Corp.` 與原有 `X.AI LLC` 的精確 CN，仍要求有效 Authenticode 簽章，並保留官方來源、路徑、ACL、檔案鎖定及帳號綁定檢查。
