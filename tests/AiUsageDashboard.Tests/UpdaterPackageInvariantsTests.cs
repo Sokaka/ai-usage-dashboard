@@ -11,7 +11,7 @@ public sealed class UpdaterPackageInvariantsTests
 			"AiUsageDashboard.Updater.csproj");
 
 		Assert.Contains("<OutputType>Exe</OutputType>", project);
-		Assert.Contains("<TargetFramework>net8.0-windows</TargetFramework>", project);
+		Assert.Contains("<TargetFramework>net10.0-windows</TargetFramework>", project);
 		Assert.Contains("<RuntimeIdentifiers>win-x64</RuntimeIdentifiers>", project);
 		Assert.Contains(
 			@"..\AiUsageDashboard.Updater.Core\AiUsageDashboard.Updater.Core.csproj",
@@ -23,12 +23,16 @@ public sealed class UpdaterPackageInvariantsTests
 	[InlineData("Publish-Internal.ps1")]
 	[InlineData("Publish-Updater.ps1")]
 	[InlineData("Publish-UpdateBundle.ps1")]
-	public void ProductionPublishEntryPoints_RequirePowerShell74(
+	public void ProductionPublishEntryPoints_RequirePowerShell76AndNet10Host(
 		string scriptName)
 	{
 		string script = ReadRepositoryFile("tools", scriptName);
 
-		Assert.StartsWith("#Requires -Version 7.4", script);
+		Assert.StartsWith("#Requires -Version 7.6", script);
+		Assert.Contains("if ([Environment]::Version.Major -lt 10)", script);
+		Assert.Contains(
+			"Publishing requires PowerShell hosted on .NET 10 or newer for assembly inspection.",
+			script);
 	}
 
 	[Fact]
@@ -109,8 +113,8 @@ public sealed class UpdaterPackageInvariantsTests
 		Assert.Equal(0xEF, bytes[0]);
 		Assert.Equal(0xBB, bytes[1]);
 		Assert.Equal(0xBF, bytes[2]);
-		Assert.Contains("$requiredSdkVersion = '8.0.427'", script);
-		Assert.Contains("$selfContainedRuntimeVersion = '8.0.33'", script);
+		Assert.Contains("$requiredSdkVersion = '10.0.405'", script);
+		Assert.Contains("$selfContainedRuntimeVersion = '10.0.16'", script);
 		Assert.Contains("$runtimeIdentifier = 'win-x64'", script);
 		Assert.Contains("-p:RuntimeFrameworkVersion=$selfContainedRuntimeVersion", script);
 		Assert.Contains("-p:TargetLatestRuntimePatch=false", script);

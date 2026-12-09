@@ -1,0 +1,49 @@
+name: Set up build host
+description: Select a checksum-verified PowerShell host and the repository-pinned .NET SDK.
+
+runs:
+  using: composite
+  steps:
+    - name: Select pinned PowerShell
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        if (!$IsWindows -or ![Environment]::Is64BitProcess) {
+          throw 'The build host requires Windows x64.'
+        }
+
+        $version = '7.6.11'
+        $archiveName = "PowerShell-$version-win-x64.zip"
+        $expectedHash = '6be9b24d7675e053209e4c7a388f01524d95c8eb083523b45ee40523d91a463a'
+        $hostDirectory = $PSHOME
+        if (($PSVersionTable.PSVersion -ne [version] $version) -or
+            ([Environment]::Version.Major -lt 10)) {
+          $hostDirectory = Join-Path $env:RUNNER_TEMP "aud-powershell-$version"
+          $archivePath = Join-Path $env:RUNNER_TEMP $archiveName
+          if (Test-Path -LiteralPath $hostDirectory) {
+            throw "The disposable PowerShell host directory already exists: $hostDirectory"
+          }
+          $downloadUrl = "https://github.com/PowerShell/PowerShell/releases/download/v$version/$archiveName"
+          Invoke-WebRequest -Uri $downloadUrl -OutFile $archivePath
+          $actualHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -cne $expectedHash) {
+            throw "The official PowerShell $version archive checksum does not match its pinned release hash."
+          }
+          Expand-Archive -LiteralPath $archivePath -DestinationPath $hostDirectory
+        }
+
+        $executablePath = Join-Path $hostDirectory 'pwsh.exe'
+        $hostVersions = @(& $executablePath -NoLogo -NoProfile -NonInteractive -Command '$PSVersionTable.PSVersion.ToString(); [Environment]::Version.Major')
+        if (($LASTEXITCODE -ne 0) -or ($hostVersions.Count -ne 2) -or
+            ($hostVersions[0] -cne $version) -or ([int] $hostVersions[1] -lt 10)) {
+          throw "PowerShell $version with a .NET 10 or newer host is required for assembly inspection."
+        }
+
+        $expectedSdk = (Get-Content -LiteralPath 'global.json' -Raw | ConvertFrom-Json).sdk.version
+        $selectedSdk = @(& dotnet --version)
+        if (($LASTEXITCODE -ne 0) -or ($selectedSdk.Count -ne 1) -or
+            ($selectedSdk[0] -cne $expectedSdk)) {
+          throw "The build requires SDK $expectedSdk from global.json."
+        }
+        $hostDirectory | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+        "PowerShell $($hostVersions[0]), .NET host major $($hostVersions[1]), SDK $($selectedSdk[0])."

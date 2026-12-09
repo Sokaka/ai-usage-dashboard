@@ -371,9 +371,7 @@ public sealed class GrokAccountLoginTests
 			return;
 		}
 
-		string fixturePath = Path.Combine(
-			AppContext.BaseDirectory,
-			"AiUsageDashboard.TerminalFixture.exe");
+		string fixturePath = TerminalFixtureRuntime.GetExecutablePath();
 		Assert.True(File.Exists(fixturePath));
 		ProcessStartInfo startInfo = new()
 		{

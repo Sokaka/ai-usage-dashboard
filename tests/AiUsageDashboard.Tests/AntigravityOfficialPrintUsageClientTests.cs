@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
 
@@ -4336,25 +4335,8 @@ public sealed class AntigravityOfficialPrintUsageClientTests
 		string destinationDirectory,
 		string executableFileName)
 	{
-		Assembly fixtureAssembly = Assembly.Load(
-			new AssemblyName("AiUsageDashboard.TerminalFixture"));
-		string sourceDirectory = Path.GetDirectoryName(fixtureAssembly.Location) ??
-			throw new InvalidOperationException(
-				"The terminal fixture output directory is unavailable.");
-		string sourceExecutablePath = Path.ChangeExtension(
-			fixtureAssembly.Location,
-			".exe");
-
-		foreach (string sourcePath in Directory.EnumerateFiles(
-			sourceDirectory,
-			"AiUsageDashboard.TerminalFixture.*",
-			SearchOption.TopDirectoryOnly))
-		{
-			string destinationPath = Path.Combine(
-				destinationDirectory,
-				Path.GetFileName(sourcePath));
-			File.Copy(sourcePath, destinationPath, overwrite: true);
-		}
+		string sourceExecutablePath = TerminalFixtureRuntime.GetExecutablePath();
+		TerminalFixtureRuntime.CopyTo(destinationDirectory);
 
 		string executablePath = Path.Combine(
 			destinationDirectory,

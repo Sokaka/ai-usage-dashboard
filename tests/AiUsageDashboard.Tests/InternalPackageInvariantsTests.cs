@@ -68,7 +68,7 @@ public sealed class InternalPackageInvariantsTests
 			Path.Combine(repositoryRoot, "global.json")));
 		JsonElement sdk = document.RootElement.GetProperty("sdk");
 
-		Assert.Equal("8.0.427", sdk.GetProperty("version").GetString());
+		Assert.Equal("10.0.405", sdk.GetProperty("version").GetString());
 		Assert.Equal("disable", sdk.GetProperty("rollForward").GetString());
 		Assert.False(sdk.GetProperty("allowPrerelease").GetBoolean());
 	}
@@ -170,8 +170,8 @@ public sealed class InternalPackageInvariantsTests
 	{
 		string script = ReadPublishScript();
 
-		Assert.Contains("$requiredSdkVersion = '8.0.427'", script);
-		Assert.Contains("$selfContainedRuntimeVersion = '8.0.33'", script);
+		Assert.Contains("$requiredSdkVersion = '10.0.405'", script);
+		Assert.Contains("$selfContainedRuntimeVersion = '10.0.16'", script);
 		Assert.Contains("Push-Location -LiteralPath $repositoryRoot", script);
 		Assert.Contains("& dotnet --version", script);
 		Assert.DoesNotContain("$LASTEXITCODE = 0", script);
@@ -277,49 +277,30 @@ public sealed class InternalPackageInvariantsTests
 	}
 
 	[Fact]
-	public void SharedRuntimeProjects_PinOverriddenFrameworkPackagesToSameVersions()
+	public void SharedRuntimeProjects_UseFrameworkAssembliesWithoutPackageOverrides()
 	{
 		string repositoryRoot = RepositoryTestPaths.Root;
-		string[] projectPaths =
+		string[] projectNames =
 		[
-			Path.Combine(
-				repositoryRoot,
-				"src",
-				"AiUsageDashboard.App",
-				"AiUsageDashboard.App.csproj"),
-			Path.Combine(
-				repositoryRoot,
-				"src",
-				"AiUsageDashboard.Antigravity.Setup",
-				"AiUsageDashboard.Antigravity.Setup.csproj")
+			"AiUsageDashboard.App",
+			"AiUsageDashboard.Antigravity.Setup",
+			"AiUsageDashboard.ClaudeCapture"
 		];
-		string[] packageNames =
+		string[] frameworkPackageNames =
 		[
 			"System.Diagnostics.DiagnosticSource",
 			"System.Text.Json"
 		];
 
-		foreach (string packageName in packageNames)
+		foreach (string projectName in projectNames)
 		{
-			string expectedVersion = packageName == "System.Text.Json" ? "10.0.12" : "10.0.2";
-			string[] sharingProjectPaths = packageName == "System.Text.Json"
-				? [.. projectPaths, Path.Combine(repositoryRoot, "src", "AiUsageDashboard.ClaudeCapture", "AiUsageDashboard.ClaudeCapture.csproj")]
-				: projectPaths;
-			string[] versions = sharingProjectPaths
-				.Select(XDocument.Load)
-				.Select(document => document
-					.Descendants("PackageReference")
-					.Single(item => string.Equals(
-						item.Attribute("Include")?.Value,
-						packageName,
-						StringComparison.Ordinal))
-					.Attribute("Version")?.Value)
-				.Where(static version => version is not null)
-				.Select(static version => version!)
-				.ToArray();
+			XDocument project = XDocument.Load(Path.Combine(
+				repositoryRoot, "src", projectName, $"{projectName}.csproj"));
 
-			Assert.Equal(sharingProjectPaths.Length, versions.Length);
-			Assert.All(versions, version => Assert.Equal(expectedVersion, version));
+			Assert.StartsWith("net10.0", project.Descendants("TargetFramework").Single().Value);
+			Assert.DoesNotContain(project.Descendants("PackageReference"), item =>
+				(item.Attribute("Include") is XAttribute include) &&
+				frameworkPackageNames.Contains(include.Value, StringComparer.Ordinal));
 		}
 	}
 

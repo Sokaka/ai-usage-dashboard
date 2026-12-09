@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Reflection;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
@@ -1807,25 +1806,8 @@ public sealed class WindowsOfficialCliExecutableValidatorTests
 
 	private static string CopyTerminalFixture(string destinationDirectory)
 	{
-		Assembly fixtureAssembly = Assembly.Load(
-			new AssemblyName("AiUsageDashboard.TerminalFixture"));
-		string sourceDirectory = Path.GetDirectoryName(fixtureAssembly.Location) ??
-			throw new InvalidOperationException(
-				"The terminal fixture output directory is unavailable.");
-		string sourceExecutablePath = Path.ChangeExtension(
-			fixtureAssembly.Location,
-			".exe");
-
-		foreach (string sourcePath in Directory.EnumerateFiles(
-			sourceDirectory,
-			"AiUsageDashboard.TerminalFixture.*",
-			SearchOption.TopDirectoryOnly))
-		{
-			File.Copy(
-				sourcePath,
-				Path.Combine(destinationDirectory, Path.GetFileName(sourcePath)),
-				overwrite: true);
-		}
+		string sourceExecutablePath = TerminalFixtureRuntime.GetExecutablePath();
+		TerminalFixtureRuntime.CopyTo(destinationDirectory);
 
 		string executablePath = Path.Combine(
 			destinationDirectory,

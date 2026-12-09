@@ -12,13 +12,13 @@
 
 .NET SDK 由 `global.json` 固定，transitive NuGet audit 由 `Directory.Build.props` 啟用。沒有 Git 歷史的原始碼匯出目錄可建置與測試，不能產生符合正式發布契約的候選包。
 
-正式發布腳本 `Publish-Internal.ps1`、`Publish-Updater.ps1` 與 `Publish-UpdateBundle.ps1` 必須使用 PowerShell 7.4 以上的 `pwsh` 執行；Windows PowerShell 5.1 不支援成品使用的 .NET 8 assembly inspection，腳本會在任何發布工作前停止。
+正式發布腳本 `Publish-Internal.ps1`、`Publish-Updater.ps1` 與 `Publish-UpdateBundle.ps1` 必須使用 PowerShell 7.6 以上、以 .NET 10 或更新 runtime 執行的 `pwsh`；封裝會直接載入成品與 pinned SDK 的 assembly，發布入口會在任何工作前驗證 PowerShell 與實際 host runtime。
 
 每次發布須依[升級與相容性原則](docs/COMPATIBILITY_POLICY.md)確認舊資料、既有安裝與 CLI 的受影響範圍及驗證結果。必要的不相容變更須在 Release 說明原因、受影響版本、使用者步驟與復原限制；不以要求刪除設定、全部重新登入或強制換 CLI 取代相容性處理。
 
-.NET 8.0.33 是目前固定的 runtime；依 [Microsoft 支援政策](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)，.NET 8 於 2026-11-10 結束支援。每次候選重新核對 patch 與 advisory；逾期或出現未處理風險時先修正，再建候選。
+.NET 10.0.16 是目前固定的 runtime，SDK 固定為 10.0.405；依 [Microsoft 支援政策](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)，.NET 10 LTS 支援至 2028-11-14。每次候選重新核對 patch 與 advisory；逾期或出現未處理風險時先修正，再建候選。
 
-`Microsoft.Extensions.AI.Abstractions` 固定為 10.10.0，適用另行更新的 [Platform Extensions 支援政策](https://dotnet.microsoft.com/en-us/platform/support/policy/extensions)。App、Setup 與 ClaudeCapture 共用的 `System.Text.Json` 固定為 10.0.12；各自的 dependency manifest 必須涵蓋相同版本及其依賴，並通過合併成品的實際離線授權匯出。
+`Microsoft.Extensions.AI.Abstractions` 固定為 10.10.0，適用另行更新的 [Platform Extensions 支援政策](https://dotnet.microsoft.com/en-us/platform/support/policy/extensions)。App、Setup 與 ClaudeCapture 的 `System.Text.Json`、`System.Diagnostics.DiagnosticSource` 由固定的 .NET runtime 提供；dependency manifest、實際 framework payload 與第三方元件清單須逐一核對，並通過合併成品的實際離線授權匯出。
 
 候選 workflow 在公開 repository 使用 GitHub-hosted Windows runner。執行前核對帳號的 [GitHub Actions 計費規則](https://docs.github.com/en/billing/concepts/product-billing/github-actions)、額度與已用量。正式六件成品只在 runner 暫存目錄與 draft Release，不上傳 Actions artifact；Actions artifact 僅保存不含成品的凍結紀錄，以及通過隱私檢查的失敗 diagnostics。執行失敗時先查實際遠端 Release 狀態，不重用同版本替換或補傳成品。
 

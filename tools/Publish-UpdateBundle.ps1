@@ -1,4 +1,4 @@
-﻿#Requires -Version 7.4
+﻿#Requires -Version 7.6
 [CmdletBinding()]
 param(
 	[Parameter(Mandatory = $true)]
@@ -41,6 +41,10 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+if ([Environment]::Version.Major -lt 10) {
+	throw 'Publishing requires PowerShell hosted on .NET 10 or newer for assembly inspection.'
+}
 
 $runtimeIdentifier = 'win-x64'
 $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -340,7 +344,7 @@ function Read-BundledUpdaterAssembly {
 
 	[void] [Reflection.Assembly]::LoadFrom($hostModelPath)
 	$headerOffset = [long] 0
-	if (![Microsoft.NET.HostModel.AppHost.HostWriter]::IsBundle(
+	if (![Microsoft.NET.HostModel.Bundle.Bundler]::IsBundle(
 			$ExecutablePath,
 			[ref] $headerOffset)) {
 		throw 'Previous updater is not a .NET single-file bundle.'

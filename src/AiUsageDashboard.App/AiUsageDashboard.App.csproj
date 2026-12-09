@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Version Condition="'$(Version)' == ''">0.0.0-dev</Version>
@@ -13,8 +13,8 @@
     <AssemblyTitle>AI Usage</AssemblyTitle>
     <Product>AI Usage</Product>
     <Description>本機 AI 用量儀表板</Description>
-    <!-- This is a WPF app; process DPI awareness must be set before its first HWND exists. -->
-    <NoWarn>$(NoWarn);WFAC010</NoWarn>
+    <!-- WPF 依 manifest 在首個 HWND 建立前設定 DPI；WinForms 僅供系統匣使用。 -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
     <CopilotSkipCliDownload>true</CopilotSkipCliDownload>
   </PropertyGroup>
 
@@ -36,9 +36,6 @@
   <ItemGroup>
     <PackageReference Include="GitHub.Copilot.SDK" Version="1.0.11" />
     <PackageReference Include="Microsoft.Extensions.AI.Abstractions" Version="10.10.0" />
-    <!-- App 與內嵌的 Setup UI 共用同一個 self-contained runtime，這些套件版本必須一致。 -->
-    <PackageReference Include="System.Diagnostics.DiagnosticSource" Version="10.0.2" />
-    <PackageReference Include="System.Text.Json" Version="10.0.12" />
   </ItemGroup>
 
   <ItemGroup>

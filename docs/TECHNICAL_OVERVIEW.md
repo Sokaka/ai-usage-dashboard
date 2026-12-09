@@ -28,6 +28,8 @@
 - 背景刷新最多讓四張卡片同時進入 provider。已接受查詢風險、使用帳號綁定的 Claude 卡片、workspace-bound Codex 卡片與 Grok 卡片，各自在自己的服務內先排隊，再取得這四個名額；同一服務的後續卡片不占用刷新名額。各服務的 binding gate 仍負責身分與綁定安全檢查。Copilot 保留不同帳號並行，AGY 目前只支援一張卡片。
 - 動態狀態、表單標籤、按鈕與選單都提供鍵盤、螢幕閱讀器與 Windows 高對比模式所需的資訊。
 
+WPF 以 App manifest 的 PerMonitorV2 設定，在首個 HWND 建立前確定 DPI awareness；WinForms 用於系統匣。專案僅沿用這項 hybrid App 的既有 DPI 診斷例外（目前 ID 為 `WFO0003`），保留其他 warnings-as-errors 與驗證門檻。依據為 [Microsoft 診斷 ID 說明](https://learn.microsoft.com/en-us/dotnet/desktop/winforms/wfdev-diagnostics/wfac010)與 [WPF／WinForms hybrid 指引](https://github.com/dotnet/wpf/issues/6811)。
+
 ## 啟動與版本資訊
 
 標準安裝的 Updater 透過 `ManagedInstallationRegistrar` 建立目前 Windows 使用者的開始選單捷徑，指向固定的 `current/app/AiUsageDashboard.App.exe`。更新沿用同一目標；自訂安裝位置與免安裝版不建立捷徑。`ManagedStartMenuShortcut` 核對目標、工作目錄、參數、描述、圖示、視窗狀態與 hotkey，只有相符項目可在解除安裝時清理；同名衝突、損壞或不安全的路徑會保留並回報警告。
@@ -362,7 +364,7 @@ Claude 的驗證與綁定保留 `auth status` 的原始 `subscriptionType`。用
 
 這項執行後檢查只能偵測異常的模型呼叫（invocation），無法撤銷第一次異常呼叫可能已產生的額度（quota）或費用。`/usage` 回傳的是人類可讀文字，不是具版本的機器可讀額度格式（machine-readable quota schema），因此此功能維持實驗標示；CLI 文案或最外層結果格式（result envelope）改變時，解析器會停止採用結果。
 
-Claude 用量文字仍要求合法的 all-models 週額度，但允許來源不回傳 session／5 小時額度；其他格式、百分比、重複值與零 token／cost 檢查維持不變。解析器只建立來源實際回傳的 metric。
+Claude 用量文字仍要求合法的 all-models 週額度，但允許來源不回傳 session／5 小時額度。每行保留固定的 quota 標題與整數百分比（0–100），後續以 ` · ` 分隔附加片段；`resets …` 可位於這些片段的任意位置，`day X of Y`、pace 等非核心說明不影響額度或重置時間。新舊格式可以混用；空白片段、重複 reset，以及帶百分比、`used`、`reset`／`resets` 或核心標題而無法辨識的片段仍拒絕。非零額度仍須提供 reset；未知時區或無法確認時間時保留百分比、不猜測重置時間。跨行重複 quota 以核心值判定衝突，不比較非核心說明。零 turn／token／cost 檢查維持不變，解析器只建立來源實際回傳的 metric。
 
 Claude 卡片已有用量 metric 時，除 `ultra` 外，其他或未知方案都保留 5 小時用量列：缺少這項 metric 時，在顯示層補上「未提供」（Not provided），`UsedPercent=null`；來源已回傳 0% 時仍保留，沒有重置資訊則顯示「未提供重置時間」。`ultra` 缺少 5 小時 metric 時不補列；來源已回傳 0%、`ResetsAt` 為空且沒有 `ResetDisplayValue` 時隱藏，其他來源回傳的 5 小時用量保留。完全沒有用量 metric 時不補列。placeholder 不寫入原始 snapshot 或快取，也不參與原始額度排序。卡片摘要與用量列採相同規則，Ready／Stale、舊快取及語系切換皆適用。缺少或無法解析重置時間不作為 Ultra 的判定依據。
 

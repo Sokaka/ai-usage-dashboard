@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Reflection;
 
 using AiUsageDashboard.AntigravitySpike;
 
@@ -158,19 +157,6 @@ public sealed class WindowsAntigravityExistingProcessGateTests
 
 	private static string GetFixtureExecutablePath()
 	{
-		Assembly fixtureAssembly = Assembly.Load(
-			new AssemblyName("AiUsageDashboard.TerminalFixture"));
-		string executablePath = Path.ChangeExtension(
-			fixtureAssembly.Location,
-			".exe");
-
-		if (!File.Exists(executablePath))
-		{
-			throw new FileNotFoundException(
-				"The terminal fixture apphost was not copied to the test output.",
-				executablePath);
-		}
-
-		return executablePath;
+		return TerminalFixtureRuntime.GetExecutablePath();
 	}
 }
