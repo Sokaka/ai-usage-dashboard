@@ -1,6 +1,6 @@
 # 實作與驗證清單
 
-更新日期：2026-11-10
+更新日期：2026-12-09
 
 讀者：負責 AI Usage Dashboard 開發、測試與交付的人員。本文只列現況、驗證界線與尚待工作。
 
@@ -8,15 +8,15 @@
 
 ## 目前 source
 
-標準安裝提供開始選單捷徑；浮窗與系統匣提供「關於 AI Usage」，可查看及複製完整版本、開啟使用說明與 Releases／問題回報入口。README 包含合成畫面預覽與安裝方式對照，並提供支援、安全回報文件及 Issue 表單。這些公開入口與首輪 Copilot 訂閱解析修正始於正式版本 `1.0.3 / sequence 1017`；本次 `1.0.28 / sequence 1042` 修正 Grok CLI 新舊簽章者相容性，已沿用同一組凍結成品正式公開為 stable／latest。
+標準安裝提供開始選單捷徑；浮窗與系統匣提供「關於 AI Usage」，可查看及複製完整版本、開啟使用說明與 Releases／問題回報入口。README 包含合成畫面預覽與安裝方式對照，並提供支援、安全回報文件及 Issue 表單。這些公開入口與首輪 Copilot 訂閱解析修正始於正式版本 `1.0.3 / sequence 1017`。目前正式版 `1.0.29 / sequence 1043` 修正 Claude 用量附加說明解析並升級 .NET 10 LTS；Grok 新舊簽章者相容性維持既有行為。
 
-### .NET 10 LTS 與 Claude 用量附加說明（1.0.29 候選）
+### .NET 10 LTS 與 Claude 用量附加說明（1.0.29 已發布）
 
 - [x] Claude 用量文字採分段解析，保留新舊格式、optional session、必要週額度與核心欄位拒絕規則；去識別回歸已移入。
 - [x] SDK、14 個 project、runtime、PowerShell 封裝與實際元件授權完成本機同步驗證；Release build 無警告，4,947 項測試通過，production line coverage 74.93%。
-- [ ] 同 source 完整 Windows CI、coverage ≥70%、封裝及授權匯出通過。
-- [ ] 新 App 與新 Updater 的原凍結成品、正式匿名下載及 feed 驗簽通過。
-- [ ] 從 `1.0.28` 更新、維護 Updater、帳號／快取／偏好保留及兩張 Claude 卡片實測；結果與未驗範圍另記 [1.0.29 版本說明](docs/releases/1.0.29.md)。
+- [x] 同 source Windows CI 與候選各通過 4,947 項測試，production coverage 75.02%；封裝與授權匯出通過。
+- [x] 新 App 與新 Updater 的六件原凍結成品已正式公開；匿名下載、原 asset identities 與 feed 驗簽通過。
+- [x] 從 `1.0.28` 的 App 按鈕完成線上更新，舊 Updater 交接、新 App 重啟、維護 Updater／登錄、帳號／綁定／偏好保留及兩張 Claude 卡片自動刷新均已核實；未驗範圍見 [1.0.29 版本說明](docs/releases/1.0.29.md)。
 
 ### Grok CLI 新舊簽章者相容性（1.0.28）
 
@@ -248,6 +248,17 @@ CLI 來源須通過官方身分及受保護副本檢查，缺少或不符時保�
 上述公開入口及 Copilot 相容性修正已在 `1.0.3` 凍結，真人 CLI 登入／用量驗收仍暫緩；歷史候選的成品與驗收只適用於各自 source，不代替目前正式版本的結果。
 
 ## 目前正式版本
+
+`1.0.29 / sequence 1043` 已正式公開為 stable／latest；App 與 Updater 均由同一 [source `55a09e21f3912c06e7f454958c1cf6e568410606`](https://github.com/Sokaka/ai-usage-dashboard/commit/55a09e21f3912c06e7f454958c1cf6e568410606) 建置，SDK `10.0.405`、runtime `10.0.16`。[v1.0.29 GitHub Release](https://github.com/Sokaka/ai-usage-dashboard/releases/tag/v1.0.29)，六件成品與驗收見 [1.0.29 版本說明](docs/releases/1.0.29.md)。
+
+- [x] [同 source Windows CI](https://github.com/Sokaka/ai-usage-dashboard/actions/runs/48204517106/attempts/1)及[候選 workflow](https://github.com/Sokaka/ai-usage-dashboard/actions/runs/48205489714/attempts/1)各通過 4,947 項測試、0 failed／skipped、0 warnings／errors；coverage 75.02%（50,430／67,226；門檻 70%）。
+- [x] 六件凍結成品、19／7／19 份離線原約、正式匿名下載、production 簽章與 source／sequence／原 asset identity 核對通過。
+- [x] 既有 Windows 安裝透過 App 按鈕由 `1.0.28` 更新、舊 `1.0.23` Updater 交接本版、App 重啟、maintenance bytes、登錄版本與資料保留核對通過；兩張既有 Claude 卡片自動取得有效新資料。
+- [ ] 完整登入流程、其他四個 provider 真人用量、乾淨 Windows 初裝、sequence 為 null 的實機升級、真實故障／斷電復原與完整無障礙驗收仍待驗，不能以本次既有安裝成功代替。
+
+逐平台狀態見 [1.0.29 CLI 表](docs/CLI_COMPATIBILITY.md#1029)。
+
+### 1.0.28 歷史正式版
 
 `1.0.28 / sequence 1042` 已沿用同一組凍結成品正式公開為 stable／latest。[v1.0.28 GitHub Release](https://github.com/Sokaka/ai-usage-dashboard/releases/tag/v1.0.28)；六件成品資料見 [1.0.28 版本說明](docs/releases/1.0.28.md)。
 
