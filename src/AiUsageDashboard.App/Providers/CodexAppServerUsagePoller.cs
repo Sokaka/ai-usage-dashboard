@@ -303,7 +303,7 @@ internal sealed class CodexAppServerUsagePoller : ICodexUsagePoller
 				}
 				catch (TimeoutException)
 				{
-					operationTracker.MarkContainmentCompromised();
+					// tracker 仍保留作業與執行檔鎖，單純逾時不代表隔離已失效。
 					Task deferredCleanupTask = DisposeAfterCleanupAsync(
 						cleanupTask,
 						processResource);
@@ -1804,8 +1804,8 @@ internal sealed class CodexAppServerUsagePoller : ICodexUsagePoller
 			GetOptionalString(accountElement, "email"));
 		if (accountIdentity is null)
 		{
-			throw new CodexUsageAccountActionRequiredException(
-				"Codex 已登入 ChatGPT，但 AI Usage 無法確認目前登入的帳號。請改用其他 ChatGPT 帳號重新連接。");
+			throw new InvalidDataException(
+				"Codex account/read 已回報 ChatGPT 登入，但無法確認目前登入的帳號。");
 		}
 
 		return new AccountResult(planType, accountIdentity);

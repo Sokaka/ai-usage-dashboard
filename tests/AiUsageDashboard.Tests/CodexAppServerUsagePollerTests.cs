@@ -125,10 +125,18 @@ public sealed class CodexAppServerUsagePollerTests
 		private readonly TaskCompletionSource _disposed = new(
 			TaskCreationOptions.RunContinuationsAsynchronously);
 
+		private readonly IDisposable? _resource;
+
 		internal Task Disposed => _disposed.Task;
+
+		internal DisposalProbe(IDisposable? resource = null)
+		{
+			_resource = resource;
+		}
 
 		public void Dispose()
 		{
+			_resource?.Dispose();
 			_disposed.TrySetResult();
 		}
 	}
@@ -1772,27 +1780,77 @@ public sealed class CodexAppServerUsagePollerTests
 		Assert.Contains("重新連接", exception.Message);
 	}
 
-	[Fact]
-	public async Task PollAsync_WhenChatGptAccountHasNoEmail_RequiresDifferentAccount()
+	[Theory]
+	[InlineData("""{"type":"chatgpt","planType":"enterprise"}""")]
+	[InlineData("""{"type":"chatgpt","email":null,"planType":"enterprise"}""")]
+	[InlineData("""{"type":"chatgpt","email":"","planType":"enterprise"}""")]
+	[InlineData("""{"type":"chatgpt","email":"   ","planType":"enterprise"}""")]
+	public async Task PollAsync_WhenChatGptIdentityIsMissing_RejectsIncompleteResponse(string accountJson)
 	{
 		using TemporaryDirectory temporaryDirectory = new();
 		string executablePath = CreateExecutable(temporaryDirectory.Path);
 		string[] responses =
 		{
 			"""{"id":1,"result":{}}""",
-			"""{"id":2,"result":{"account":{"type":"chatgpt","email":null,"planType":"enterprise"},"requiresOpenaiAuth":true}}"""
+			$$$"""{"id":2,"result":{"account":{{{accountJson}}},"requiresOpenaiAuth":true}}"""
 		};
 		CodexAppServerUsagePoller poller = CreatePoller(
 			temporaryDirectory.Path,
 			executablePath,
 			responses);
 
-		CodexUsageAccountActionRequiredException exception =
-			await Assert.ThrowsAsync<CodexUsageAccountActionRequiredException>(() =>
-				poller.PollAsync(Guid.NewGuid(), CancellationToken.None));
+		InvalidDataException exception = await Assert.ThrowsAsync<InvalidDataException>(() =>
+			poller.PollAsync(Guid.NewGuid(), CancellationToken.None));
 
 		Assert.Contains("無法確認目前登入的帳號", exception.Message);
-		Assert.Contains("其他 ChatGPT 帳號", exception.Message);
+	}
+
+	[Fact]
+	public async Task GetUsageAsync_WhenAccountReadTemporarilyLacksIdentity_RetriesWithExistingConnection()
+	{
+		using TemporaryDirectory temporaryDirectory = new();
+		string executablePath = CreateExecutable(temporaryDirectory.Path);
+		Queue<string[]> attempts = new();
+		attempts.Enqueue(
+		[
+			"""{"id":1,"result":{}}""",
+			"""{"id":2,"result":{"account":{"type":"chatgpt","email":null,"planType":"plus"},"requiresOpenaiAuth":true}}"""
+		]);
+		attempts.Enqueue(CreateResponses(
+			"""{"limitId":"codex","primary":{"usedPercent":10,"windowDurationMins":300,"resetsAt":1784100000},"secondary":null}""",
+			"null"));
+		List<FakeTransport> transports = new();
+		CodexAppServerUsagePoller poller = new(
+			_ => temporaryDirectory.Path,
+			() => executablePath,
+			startInfo =>
+			{
+				FakeTransport transport = new(startInfo, attempts.Dequeue());
+				transports.Add(transport);
+				return transport;
+			},
+			new FakeTimeProvider(ObservedAt),
+			new CodexAccountOperationGate());
+		CodexUsageProvider provider = new(poller, new FakeTimeProvider(ObservedAt));
+		AccountProfile account = new(
+			Guid.NewGuid(), ProviderKind.Codex, "Codex", ProviderAccountIdentity: "user@example.com");
+
+		UsageSnapshot incomplete = await provider.GetUsageAsync(account, CancellationToken.None);
+
+		Assert.Equal(SnapshotStatus.Error, incomplete.Status);
+		Assert.Equal(UsageRecoveryAction.Retry, incomplete.RecoveryAction);
+		Assert.Empty(incomplete.Metrics);
+		Assert.Equal(account.ProviderAccountIdentity, incomplete.ProviderAccountIdentity);
+
+		UsageSnapshot recovered = await provider.GetUsageAsync(account, CancellationToken.None);
+
+		Assert.Equal(SnapshotStatus.Ready, recovered.Status);
+		Assert.Null(recovered.Error);
+		Assert.NotEmpty(recovered.Metrics);
+		Assert.Equal(account.ProviderAccountIdentity, recovered.ProviderAccountIdentity);
+		Assert.All(transports, transport => Assert.True(transport.IsDisposed));
+		Assert.DoesNotContain(transports.SelectMany(transport => transport.WrittenMessages),
+			request => GetMethod(request).Contains("login", StringComparison.OrdinalIgnoreCase));
 	}
 
 	[Fact]
@@ -2352,13 +2410,27 @@ public sealed class CodexAppServerUsagePollerTests
 	}
 
 	[Fact]
-	public async Task ProcessTransportCleanup_WhenExitCannotBeConfirmed_MarksContainmentCompromised()
+	public async Task ProcessTransportCleanup_WhenRealDeadlinesExpire_HoldsLeasesUntilLateCleanupCompletes()
 	{
-		ProviderProcessOperationTracker operationTracker = new();
+		using TemporaryDirectory temporaryDirectory = new();
+		string executablePath = CreateExecutable(temporaryDirectory.Path);
+		using WindowsOfficialCliExecutableLease executableLease =
+			WindowsOfficialCliExecutableLease.CreateProtected(
+				executablePath,
+				new FileStream(executablePath, FileMode.Open, FileAccess.Read, FileShare.Read));
+		Guid accountId = Guid.NewGuid();
+		CodexAccountOperationGate operationGate = new();
+		ProviderProcessOperationTracker operationTracker = new(
+			() => operationGate.MarkContainmentCompromised(accountId));
+		using IDisposable operationLease = operationTracker.HoldLease(
+			await operationGate.EnterAsync(accountId, CancellationToken.None));
+		DisposalProbe executableRelease = new(executableLease);
+		using IDisposable trackedExecutableLease = operationTracker.HoldLease(executableRelease);
 		TaskCompletionSource cleanupCompletion = new(
 			TaskCreationOptions.RunContinuationsAsynchronously);
 		DisposalProbe processResource = new();
 		int terminateCount = 0;
+		Task<IDisposable>? nextOperation = null;
 
 		try
 		{
@@ -2370,15 +2442,35 @@ public sealed class CodexAppServerUsagePollerTests
 					operationTracker,
 					TimeSpan.FromMilliseconds(25))
 				.WaitAsync(TimeSpan.FromSeconds(5));
+			operationLease.Dispose();
+			trackedExecutableLease.Dispose();
 
 			Assert.Equal(1, Volatile.Read(ref terminateCount));
-			Assert.True(operationTracker.IsContainmentCompromised);
+			Assert.False(operationTracker.IsContainmentCompromised);
 			Assert.False(processResource.Disposed.IsCompleted);
+			Assert.True(executableLease.IsProtected);
+			Assert.Throws<IOException>(() =>
+			{
+				using FileStream writer = new(executablePath, FileMode.Open, FileAccess.Write, FileShare.None);
+			});
+			nextOperation = operationGate.EnterAsync(accountId, CancellationToken.None).AsTask();
+			Assert.False(nextOperation.IsCompleted);
+
+			cleanupCompletion.TrySetResult();
+			await executableRelease.Disposed.WaitAsync(TimeSpan.FromSeconds(5));
+			Assert.False(executableLease.IsProtected);
+			using FileStream writable = new(executablePath, FileMode.Open, FileAccess.Write, FileShare.None);
 		}
 		finally
 		{
 			cleanupCompletion.TrySetResult();
 			await processResource.Disposed.WaitAsync(TimeSpan.FromSeconds(5));
+			operationLease.Dispose();
+			trackedExecutableLease.Dispose();
+			if (nextOperation is not null)
+			{
+				using IDisposable resumedOperation = await nextOperation.WaitAsync(TimeSpan.FromSeconds(5));
+			}
 		}
 	}
 

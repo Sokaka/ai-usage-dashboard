@@ -1064,8 +1064,10 @@ public sealed class CodexAccountLoginTests
 		}
 	}
 
-	[Fact]
-	public async Task WaitForCompletionAsync_WhenAccountIdentityIsInitiallyUnavailable_RetriesWithoutSecondLogin()
+	[Theory]
+	[InlineData("null")]
+	[InlineData("""{"type":"chatgpt","email":null,"planType":"plus"}""")]
+	public async Task WaitForCompletionAsync_WhenAccountIdentityIsInitiallyUnavailable_RetriesWithoutSecondLogin(string accountJson)
 	{
 		using TemporaryDirectory temporaryDirectory = new();
 		string executablePath = CreateExecutable(temporaryDirectory.Path);
@@ -1080,7 +1082,7 @@ public sealed class CodexAccountLoginTests
 					"""{"id":1,"result":{}}""",
 					"""{"id":10,"result":{"type":"chatgpt","loginId":"login-1","authUrl":"https://auth.openai.com/codex/login"}}""",
 					"""{"method":"account/login/completed","params":{"loginId":"login-1","success":true,"error":null}}""",
-					"""{"id":11,"result":{"account":null,"requiresOpenaiAuth":true}}""",
+					$$$"""{"id":11,"result":{"account":{{{accountJson}}},"requiresOpenaiAuth":true}}""",
 					"""{"id":12,"result":{"account":{"type":"chatgpt","email":"retry@example.com","planType":"plus"},"requiresOpenaiAuth":true}}"""
 				}));
 
@@ -1114,7 +1116,7 @@ public sealed class CodexAccountLoginTests
 	}
 
 	[Fact]
-	public async Task WaitForCompletionAsync_WhenChatGptAccountHasNoStableIdentity_StopsRetryingAndExplainsAction()
+	public async Task WaitForCompletionAsync_WhenChatGptIdentityRemainsMissing_RetriesBeforeFailing()
 	{
 		using TemporaryDirectory temporaryDirectory = new();
 		string executablePath = CreateExecutable(temporaryDirectory.Path);
@@ -1129,7 +1131,10 @@ public sealed class CodexAccountLoginTests
 					"""{"id":1,"result":{}}""",
 					"""{"id":10,"result":{"type":"chatgpt","loginId":"login-1","authUrl":"https://auth.openai.com/codex/login"}}""",
 					"""{"method":"account/login/completed","params":{"loginId":"login-1","success":true,"error":null}}""",
-					"""{"id":11,"result":{"account":{"type":"chatgpt","email":null,"planType":"enterprise"},"requiresOpenaiAuth":true}}"""
+					"""{"id":11,"result":{"account":{"type":"chatgpt","email":null,"planType":"enterprise"},"requiresOpenaiAuth":true}}""",
+					"""{"id":12,"result":{"account":{"type":"chatgpt","email":null,"planType":"enterprise"},"requiresOpenaiAuth":true}}""",
+					"""{"id":13,"result":{"account":{"type":"chatgpt","email":null,"planType":"enterprise"},"requiresOpenaiAuth":true}}""",
+					"""{"id":14,"result":{"account":{"type":"chatgpt","email":null,"planType":"enterprise"},"requiresOpenaiAuth":true}}"""
 				}));
 
 		await using ICodexAccountLoginSession session = await login.StartAsync(
@@ -1141,10 +1146,11 @@ public sealed class CodexAccountLoginTests
 				session.WaitForCompletionAsync(CancellationToken.None));
 
 		Assert.Contains("無法確認目前登入的帳號", exception.Message);
-		Assert.Contains("其他 ChatGPT 帳號", exception.Message);
+		Assert.Contains("稍後", exception.Message);
+		Assert.DoesNotContain("其他 ChatGPT 帳號", exception.Message);
 		Assert.NotNull(transport);
 		Assert.Equal(
-			1,
+			4,
 			transport.WrittenMessages.Count(message =>
 				string.Equals(
 					GetMethod(message),
