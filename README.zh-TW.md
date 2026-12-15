@@ -11,7 +11,7 @@
 <p align="center">
   <a href="#環境需求"><img src="https://img.shields.io/badge/Windows-x64-0078D4" alt="Windows x64"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Code_License-MIT-green" alt="自有程式碼採 MIT 授權"></a>
-  <a href="#目前版本"><img src="https://img.shields.io/badge/Status-v1.0.29-0078D4" alt="目前正式版本 1.0.29"></a>
+  <a href="#目前版本"><img src="https://img.shields.io/badge/Status-v1.0.30-0078D4" alt="目前正式版本 1.0.30"></a>
 </p>
 
 <p align="center">
@@ -33,10 +33,11 @@
 
 ## 目前版本
 
-目前正式版本為 **`1.0.29`**。[下載最新版](https://github.com/Sokaka/ai-usage-dashboard/releases/tag/v1.0.29) · [版本說明](docs/releases/1.0.29.md)
+目前正式版本為 **`1.0.30`**。[下載最新版](https://github.com/Sokaka/ai-usage-dashboard/releases/tag/v1.0.30) · [版本說明](docs/releases/1.0.30.md)
 
-修正 Claude `/usage` 加入 `day X of Y` 等附加說明後讀不到用量的問題，保留舊格式與核心用量安全檢查。
-App 與 Updater 均為 `1.0.29`，內附 .NET 10 LTS runtime `10.0.16`。既有帳號與偏好維持相容，安裝時會確認更新後的元件條款。
+Codex 程序清理較慢時，完成既有背景清理後可自動恢復，單純逾時不再要求重啟 AI Usage。
+已登入但單次回應缺少帳號識別時，保留原連接並自動重試。
+App 為 `1.0.30`，Updater 沿用 `1.0.29` 原始成品；內附 .NET 10 LTS runtime `10.0.16`。既有帳號與偏好維持相容，本版不變更元件條款。
 
 第一次透過舊 `1.0.16` Updater 升級時，完成提示仍可能是中文；新版接手後使用所選語系，見[升級說明](docs/releases/1.0.18.md#升級)。
 
@@ -83,7 +84,7 @@ App 與 Updater 均為 `1.0.29`，內附 .NET 10 LTS runtime `10.0.16`。既有�
 | **一般安裝：Updater** | `AiUsageDashboard-Updater-<version>-win-x64.exe` | Updater 也能首次安裝。以一般使用者權限執行，安裝後從開始選單搜尋 **AI Usage**；保留 Updater 供日後更新。 |
 | **免安裝：完整 ZIP** | `AiUsageDashboard-<version>-win-x64.zip` | 完整解壓到新資料夾後，執行其中的 App；不要下載 GitHub 自動產生的 Source code ZIP。 |
 
-App `1.0.29` 的免安裝檔為 `AiUsageDashboard-1.0.29-win-x64.zip`；一般安裝使用本版重新建置的 `AiUsageDashboard-Updater-1.0.29-win-x64.exe`。請依 Release 上的實際檔名下載。
+App `1.0.30` 的免安裝檔為 `AiUsageDashboard-1.0.30-win-x64.zip`；一般安裝沿用 `AiUsageDashboard-Updater-1.0.29-win-x64.exe`。請依 Release 上的實際檔名下載。
 
 依[安裝與第一次啟動](使用說明.md#安裝與第一次啟動)操作、閱讀並接受適用條款，再新增帳號，透過服務的官方登入流程完成連接。
 
