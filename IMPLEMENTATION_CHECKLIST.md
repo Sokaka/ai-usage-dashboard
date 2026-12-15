@@ -1,6 +1,6 @@
 # 實作與驗證清單
 
-更新日期：2026-12-09
+更新日期：2026-12-15
 
 讀者：負責 AI Usage Dashboard 開發、測試與交付的人員。本文只列現況、驗證界線與尚待工作。
 
@@ -8,7 +8,16 @@
 
 ## 目前 source
 
-標準安裝提供開始選單捷徑；浮窗與系統匣提供「關於 AI Usage」，可查看及複製完整版本、開啟使用說明與 Releases／問題回報入口。README 包含合成畫面預覽與安裝方式對照，並提供支援、安全回報文件及 Issue 表單。這些公開入口與首輪 Copilot 訂閱解析修正始於正式版本 `1.0.3 / sequence 1017`。目前正式版 `1.0.29 / sequence 1043` 修正 Claude 用量附加說明解析並升級 .NET 10 LTS；Grok 新舊簽章者相容性維持既有行為。
+標準安裝提供開始選單捷徑；浮窗與系統匣提供「關於 AI Usage」，可查看及複製完整版本、開啟使用說明與 Releases／問題回報入口。README 包含合成畫面預覽與安裝方式對照，並提供支援、安全回報文件及 Issue 表單。這些公開入口與首輪 Copilot 訂閱解析修正始於正式版本 `1.0.3 / sequence 1017`。目前正式版 `1.0.30 / sequence 1044` 修正 Codex 慢清理及暫缺帳號識別時誤要求重啟／重連；沿用既有背景清理與重試，Updater 保持 `1.0.29`。
+
+### Codex 暫時異常自動恢復（1.0.30 已發布）
+
+- [x] 單純清理逾時保留作業與執行檔鎖，沿用背景清理；真正無法安全隔離仍停止至重啟。
+- [x] 已回報 ChatGPT 登入但暫缺帳號識別時，拒絕該次資料、保留連接並沿用既有重試；真正登入失效或帳號不符仍要求處理。
+- [x] 定向回歸 192／192 通過；同 source Windows CI 通過 4,952 項測試，0 warnings／errors，production coverage 75.02%。
+- [x] 候選、原 Updater bytes 沿用、離線授權匯出與正式匿名下載驗簽；見 [1.0.30 版本說明](docs/releases/1.0.30.md)。
+- [x] 既有標準安裝更新、維護 Updater、登錄及資料保留。完整登入與逐平台真人驗收仍分別記錄。
+- [x] 正式 `1.0.30` App 搭配 Codex CLI `0.167.1`，五張既有卡片均在更新後自然取得新用量；UI 皆可用、有 metrics，沒有重啟或重新連接提示。沿用既有登入，未重驗登入流程。
 
 ### .NET 10 LTS 與 Claude 用量附加說明（1.0.29 已發布）
 
@@ -248,6 +257,16 @@ CLI 來源須通過官方身分及受保護副本檢查，缺少或不符時保�
 上述公開入口及 Copilot 相容性修正已在 `1.0.3` 凍結，真人 CLI 登入／用量驗收仍暫緩；歷史候選的成品與驗收只適用於各自 source，不代替目前正式版本的結果。
 
 ## 目前正式版本
+
+`1.0.30 / sequence 1044` 已正式公開為 stable／latest，沿用同一組凍結成品。 App [source `7d2be15ebbc637f38bd2883fa2ffbcefeef590c4`](https://github.com/Sokaka/ai-usage-dashboard/commit/7d2be15ebbc637f38bd2883fa2ffbcefeef590c4)；Updater 沿用 `1.0.29`，來源 `55a09e21f3912c06e7f454958c1cf6e568410606`。SDK `10.0.405`、runtime `10.0.16`；成品與驗收見 [1.0.30 版本說明](docs/releases/1.0.30.md)。
+
+- [x] [同 source Windows CI](https://github.com/Sokaka/ai-usage-dashboard/actions/runs/49479749608)通過 4,952 項測試，0 failed／skipped、0 warnings／errors；coverage 75.02%（50,429／67,225；門檻 70%）。
+- [x] 候選建置、六件凍結、原 Updater bytes、離線授權與正式匿名下載驗簽核對通過。
+- [x] 2026-12-15 於既有 Windows x64 標準安裝完成更新並核對 337 個安裝檔案；App 版本、source、sequence、原 Updater bytes 與 Windows 登錄一致。帳號設定與 11 份綁定保持 byte-identical，偏好保留。
+- [x] 正式 `1.0.30` App 搭配 Codex CLI `0.167.1`，五張既有卡片均在更新後自然取得新用量；UI 皆可用、有 metrics，沒有重啟或重新連接提示。沿用既有登入，未重驗登入流程。
+- [ ] 其他四個平台的真人用量與完整登入流程、乾淨 Windows 初裝、sequence 為 null 的實機升級、故障／斷電復原與完整無障礙未重驗；逐平台狀態見 [1.0.30 CLI 表](docs/CLI_COMPATIBILITY.md#1030)。
+
+### 1.0.29 歷史正式版
 
 `1.0.29 / sequence 1043` 已正式公開為 stable／latest；App 與 Updater 均由同一 [source `55a09e21f3912c06e7f454958c1cf6e568410606`](https://github.com/Sokaka/ai-usage-dashboard/commit/55a09e21f3912c06e7f454958c1cf6e568410606) 建置，SDK `10.0.405`、runtime `10.0.16`。[v1.0.29 GitHub Release](https://github.com/Sokaka/ai-usage-dashboard/releases/tag/v1.0.29)，六件成品與驗收見 [1.0.29 版本說明](docs/releases/1.0.29.md)。
 

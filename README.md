@@ -11,7 +11,7 @@
 <p align="center">
   <a href="#requirements"><img src="https://img.shields.io/badge/Windows-x64-0078D4" alt="Windows x64"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Code_License-MIT-green" alt="Project code licensed under MIT"></a>
-  <a href="#current-release"><img src="https://img.shields.io/badge/Status-v1.0.29-0078D4" alt="Current stable version 1.0.29"></a>
+  <a href="#current-release"><img src="https://img.shields.io/badge/Status-v1.0.30-0078D4" alt="Current stable version 1.0.30"></a>
 </p>
 
 <p align="center">
@@ -39,12 +39,12 @@ exports and imports. Detailed guides and release notes are in Traditional Chines
 
 ## Current release
 
-The current stable version is **`1.0.29`**. [Download](https://github.com/Sokaka/ai-usage-dashboard/releases/tag/v1.0.29) · [Release notes](docs/releases/1.0.29.md)
+The current stable version is **`1.0.30`**. [Download](https://github.com/Sokaka/ai-usage-dashboard/releases/tag/v1.0.30) · [Release notes](docs/releases/1.0.30.md)
 
-This release restores Claude usage readings when `/usage` includes annotations such as `day X of Y`.
-The parser retains the older format and the existing quota safety checks.
-App and Updater are both `1.0.29`, with bundled .NET 10 LTS runtime `10.0.16`.
-Existing accounts and preferences remain compatible; installation confirms the updated component terms.
+Codex checks can recover after slow process cleanup without asking you to restart AI Usage.
+When a single signed-in response omits account identity, the app keeps the connection and retries.
+App is `1.0.30`; Updater reuses the original `1.0.29` bytes, with bundled .NET 10 LTS runtime `10.0.16`.
+Existing accounts and preferences remain compatible; this update does not change component terms.
 
 On the first upgrade through the old Updater `1.0.16`, its completion message may still be in Chinese.
 The new Updater uses your selected language; see the [upgrade notes](docs/releases/1.0.18.md#升級).
@@ -110,8 +110,8 @@ Choose a download from the current version's GitHub Release:
    `app\AiUsageDashboard.App.exe`.
    Do not download GitHub's automatically generated **Source code** ZIP.
 
-For App `1.0.29`, the portable ZIP is `AiUsageDashboard-1.0.29-win-x64.zip`.
-The standard Updater is `AiUsageDashboard-Updater-1.0.29-win-x64.exe`, built with this release.
+For App `1.0.30`, the portable ZIP is `AiUsageDashboard-1.0.30-win-x64.zip`.
+The standard Updater is `AiUsageDashboard-Updater-1.0.29-win-x64.exe`, reused from `1.0.29`.
 Use the actual filenames listed on the Release page; the Updater version can differ from the app version.
 
 Follow [Installation and first launch](使用說明.md#安裝與第一次啟動), read and accept the applicable terms,
