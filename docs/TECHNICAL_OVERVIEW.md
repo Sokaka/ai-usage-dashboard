@@ -257,6 +257,8 @@ Claude 採使用者明確啟用、優先在背景執行 `/usage` 查詢的本機
 
 候選 Claude Code 原始執行檔的簽署者（signer）必須為 `Anthropic, PBC`。來源 ACL 安全時，版本檢查、登入與 `/usage` 直接執行同一個已驗證並鎖住的官方原始 EXE；來源 ACL 不符時，先按前述流程驗證原檔與受保護副本，再在副本的 lease 全程保持有效時執行。兩種路徑都使用相同的版本與功能下限。
 
+登入診斷沿用 `%LOCALAPPDATA%\AiUsageDashboard\diagnostics.log`，比較既有 `auth status` 與 `/usage` 執行前後的憑證欄位是否存在、到期狀態及檔案時間／大小。只在憑證狀態改變、登入失敗或命令異常時記錄，包含卡片關聯碼、操作階段、CLI 版本、退出碼與耗時；相同未登入狀態會去重，成功後可記錄下一次失敗。不記錄 token、token hash、email、私人路徑或原始 stdout／stderr，也不增加 CLI 呼叫。
+
 每張卡片的安全狀態、自動重試階段與期限另存於
 `%LOCALAPPDATA%\AiUsageDashboard\claude\<account-id>\usage-safety-v1.json`。
 檔名為相容既有安裝而維持不變，目前內容使用格式版本 3。
