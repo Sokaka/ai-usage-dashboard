@@ -2704,6 +2704,155 @@ public sealed class AccountUsageViewModelStatusTests
 		Assert.Equal("尚未連接", viewModel.PrimaryText);
 	}
 
+	[Theory]
+	[InlineData(SnapshotStatus.Ready)]
+	[InlineData(SnapshotStatus.Stale)]
+	public void ApplySnapshot_WhenClaudeConnectionExpires_PreservesVerifiedDisplayIdentity(
+		SnapshotStatus previousStatus)
+	{
+		const string PublicBindingIdentity = "00112233445566778899aabbccddeeff";
+		DateTimeOffset observedAt = new(2026, 12, 17, 12, 0, 0, TimeSpan.Zero);
+		AccountProfile profile = CreateProfile(
+			ProviderKind.Claude,
+			providerAccountIdentity: PublicBindingIdentity) with
+		{
+			HasAcceptedClaudeQuotaRisk = true
+		};
+		AccountUsageViewModel viewModel = new(profile, canManage: true);
+		viewModel.ApplySnapshot(new UsageSnapshot(
+			profile,
+			new[]
+			{
+				new UsageMetric("weekly", "每週用量", 25, "已使用 25%")
+			},
+			SourceTrust.OfficialExperimental,
+			previousStatus,
+			observedAt,
+			ObservedAt: observedAt,
+			ProviderAccountIdentity: PublicBindingIdentity,
+			ProviderAccountDisplayIdentity: "person@example.com",
+			SubscriptionScopeDisplayName: "Company Team",
+			PlanTier: "max",
+			SubscriptionVerificationState: SubscriptionVerificationState.Verified));
+
+		viewModel.ApplySnapshot(new UsageSnapshot(
+			profile,
+			Array.Empty<UsageMetric>(),
+			SourceTrust.Unavailable,
+			SnapshotStatus.NotConfigured,
+			observedAt.AddMinutes(1),
+			Error: "Claude Code 帳號尚未登入。",
+			RecoveryAction: UsageRecoveryAction.ConnectAccount));
+
+		Assert.Equal(PublicBindingIdentity, viewModel.ProviderAccountIdentity);
+		Assert.Equal("person@example.com（上次確認）", viewModel.AccountCardDisplayText);
+		Assert.Equal(
+			"person@example.com · Company Team · 方案 max（上次確認）",
+			viewModel.AccountDisplayText);
+		Assert.Equal(AccountStatusKind.NotConfigured, viewModel.StatusKind);
+		Assert.Equal("尚未連接", viewModel.PrimaryText);
+		Assert.Equal(UsageRecoveryAction.ConnectAccount, viewModel.RecoveryAction);
+		Assert.Empty(viewModel.UsageMetrics);
+		Assert.Empty(viewModel.SubscriptionPlanDisplayText);
+		UsageSnapshot currentSnapshot = Assert.IsType<UsageSnapshot>(viewModel.CurrentSnapshot);
+		Assert.Equal(SourceTrust.Unavailable, currentSnapshot.SourceTrust);
+		Assert.Equal(SubscriptionVerificationState.Unverified, currentSnapshot.SubscriptionVerificationState);
+		Assert.Null(currentSnapshot.ProviderAccountDisplayIdentity);
+	}
+
+	[Fact]
+	public void ApplySnapshot_WhenClaudeBindingChanges_DoesNotReusePreviousDisplayIdentity()
+	{
+		const string OriginalBindingIdentity = "00112233445566778899aabbccddeeff";
+		const string ReplacementBindingIdentity = "ffeeddccbbaa99887766554433221100";
+		AccountUsageViewModel viewModel = CreateClaudeContextViewModel(
+			OriginalBindingIdentity,
+			SubscriptionVerificationState.Verified,
+			"Company Team");
+		viewModel.ApplyProfile(
+			viewModel.Profile with { ProviderAccountIdentity = ReplacementBindingIdentity },
+			canManage: true);
+
+		viewModel.ApplySnapshot(new UsageSnapshot(
+			viewModel.Profile,
+			Array.Empty<UsageMetric>(),
+			SourceTrust.Unavailable,
+			SnapshotStatus.NotConfigured,
+			new DateTimeOffset(2026, 12, 17, 12, 1, 0, TimeSpan.Zero),
+			Error: "Claude Code 帳號尚未登入。",
+			RecoveryAction: UsageRecoveryAction.ConnectAccount));
+
+		Assert.Equal(ReplacementBindingIdentity, viewModel.ProviderAccountIdentity);
+		Assert.DoesNotContain("person@example.com", viewModel.AccountCardDisplayText);
+		Assert.DoesNotContain("person@example.com", viewModel.AccountDisplayText);
+		Assert.DoesNotContain("Company Team", viewModel.AccountDisplayText);
+		Assert.Empty(viewModel.UsageMetrics);
+	}
+
+	[Fact]
+	public void ResetImportedMachineLocalConnectionState_ForClaude_ClearsPreviousDisplayIdentity()
+	{
+		AccountUsageViewModel viewModel = CreateClaudeContextViewModel(
+			"00112233445566778899aabbccddeeff",
+			SubscriptionVerificationState.Verified,
+			"Company Team");
+
+		viewModel.ResetImportedMachineLocalConnectionState();
+
+		Assert.Null(viewModel.ProviderAccountIdentity);
+		Assert.Null(viewModel.CurrentSnapshot);
+		Assert.Equal("尚未確認", viewModel.AccountCardDisplayText);
+		Assert.Equal("尚未確認", viewModel.AccountDisplayText);
+		Assert.Empty(viewModel.UsageMetrics);
+	}
+
+	[Fact]
+	public void ApplySnapshot_WhenClaudeConnectionHasNoDisplayHistory_KeepsOpaqueBindingFallback()
+	{
+		AccountUsageViewModel viewModel = new(
+			CreateProfile(
+				ProviderKind.Claude,
+				providerAccountIdentity: "00112233445566778899aabbccddeeff"),
+			canManage: true);
+
+		viewModel.ApplySnapshot(new UsageSnapshot(
+			viewModel.Profile,
+			Array.Empty<UsageMetric>(),
+			SourceTrust.Unavailable,
+			SnapshotStatus.NotConfigured,
+			new DateTimeOffset(2026, 12, 17, 12, 1, 0, TimeSpan.Zero),
+			Error: "Claude Code 帳號尚未登入。",
+			RecoveryAction: UsageRecoveryAction.ConnectAccount));
+
+		Assert.Equal("已連接的 Claude 訂閱範圍（上次確認）", viewModel.AccountCardDisplayText);
+		Assert.Equal("已連接的 Claude 訂閱範圍（上次確認）", viewModel.AccountDisplayText);
+		Assert.Empty(viewModel.UsageMetrics);
+	}
+
+	[Fact]
+	public void ApplySnapshot_WhenClaudeDisplayHistoryIsUnverified_DoesNotPresentItAsConfirmed()
+	{
+		AccountUsageViewModel viewModel = CreateClaudeContextViewModel(
+			"00112233445566778899aabbccddeeff",
+			SubscriptionVerificationState.Unverified,
+			"Company Team");
+
+		viewModel.ApplySnapshot(new UsageSnapshot(
+			viewModel.Profile,
+			Array.Empty<UsageMetric>(),
+			SourceTrust.Unavailable,
+			SnapshotStatus.NotConfigured,
+			new DateTimeOffset(2026, 12, 17, 12, 1, 0, TimeSpan.Zero),
+			Error: "Claude Code 帳號尚未登入。",
+			RecoveryAction: UsageRecoveryAction.ConnectAccount));
+
+		Assert.DoesNotContain("person@example.com", viewModel.AccountCardDisplayText);
+		Assert.DoesNotContain("person@example.com", viewModel.AccountDisplayText);
+		Assert.DoesNotContain("Company Team", viewModel.AccountDisplayText);
+		Assert.Equal(UsageRecoveryAction.ConnectAccount, viewModel.RecoveryAction);
+		Assert.Empty(viewModel.UsageMetrics);
+	}
+
 	[Fact]
 	public void ApplySnapshot_WithAntigravityIdentity_UsesCommonIdentityProjection()
 	{

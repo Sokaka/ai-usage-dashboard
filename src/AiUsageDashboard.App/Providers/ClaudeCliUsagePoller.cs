@@ -173,6 +173,7 @@ internal sealed class ClaudeCliUsagePoller :
 		CancellationToken,
 		Task<bool>> _containedUsageAttemptRecovery;
 	private readonly IClaudeUsageSafetyStateStore? _safetyStateStore;
+	private readonly ClaudeAuthenticationDiagnostics? _authenticationDiagnostics;
 	private readonly TimeProvider _timeProvider;
 	private readonly TimeSpan _commandTimeout;
 
@@ -198,7 +199,8 @@ internal sealed class ClaudeCliUsagePoller :
 			safetyStateStore: null,
 			enableCrashContainedUsageRunner: true,
 			protectedExecutableResolver: ResolveExecutable,
-			trackedProcessRunner: RunProcessAsync)
+			trackedProcessRunner: RunProcessAsync,
+			authenticationDiagnostics: new ClaudeAuthenticationDiagnostics())
 	{
 	}
 
@@ -216,7 +218,8 @@ internal sealed class ClaudeCliUsagePoller :
 			safetyStateStore,
 			enableCrashContainedUsageRunner: true,
 			protectedExecutableResolver: ResolveExecutable,
-			trackedProcessRunner: RunProcessAsync)
+			trackedProcessRunner: RunProcessAsync,
+			authenticationDiagnostics: new ClaudeAuthenticationDiagnostics())
 	{
 	}
 
@@ -239,7 +242,8 @@ internal sealed class ClaudeCliUsagePoller :
 			trackedProcessRunner: RunProcessAsync,
 			accountBindingStore: accountBindingStore ??
 				throw new ArgumentNullException(nameof(accountBindingStore)),
-			bindingCommitGate: bindingCommitGate)
+			bindingCommitGate: bindingCommitGate,
+			authenticationDiagnostics: new ClaudeAuthenticationDiagnostics())
 	{
 	}
 
@@ -318,7 +322,8 @@ internal sealed class ClaudeCliUsagePoller :
 			CancellationToken,
 			Task<ProcessResult>>? trackedProcessRunner = null,
 		IClaudeAccountBindingStore? accountBindingStore = null,
-		ClaudeBindingCommitGate? bindingCommitGate = null)
+		ClaudeBindingCommitGate? bindingCommitGate = null,
+		ClaudeAuthenticationDiagnostics? authenticationDiagnostics = null)
 	{
 		_configDirectoryResolver = configDirectoryResolver ??
 			throw new ArgumentNullException(nameof(configDirectoryResolver));
@@ -336,6 +341,7 @@ internal sealed class ClaudeCliUsagePoller :
 			: bindingCommitGate ??
 				throw new ArgumentNullException(nameof(bindingCommitGate));
 		_safetyStateStore = safetyStateStore;
+		_authenticationDiagnostics = authenticationDiagnostics;
 		_commandTimeout = commandTimeout > TimeSpan.Zero
 			? commandTimeout
 			: throw new ArgumentOutOfRangeException(nameof(commandTimeout));
@@ -545,12 +551,15 @@ internal sealed class ClaudeCliUsagePoller :
 			versionResult.StandardOutput);
 		CliVersionEvidence versionEvidence =
 			CliVersionPolicies.AssessClaude(validatedVersion);
-		ProcessResult authResult = await RunCommandAsync(
-			CreateAuthStatusStartInfo(
-				commandContext.ExecutablePath,
-				commandContext.ConfigDirectory),
-			operationTracker,
-			cancellationToken);
+		ProcessResult authResult = await RunObservedCommandAsync(
+			accountId, Guid.NewGuid(), ClaudeAuthenticationCommand.AuthStatus,
+			commandContext.ConfigDirectory, validatedVersion,
+			() => RunCommandAsync(
+				CreateAuthStatusStartInfo(
+					commandContext.ExecutablePath,
+					commandContext.ConfigDirectory),
+				operationTracker,
+				cancellationToken));
 
 		if ((authResult.ExitCode != 0) && (authResult.ExitCode != 1))
 		{
@@ -703,6 +712,7 @@ internal sealed class ClaudeCliUsagePoller :
 			// The durable store remains the source of truth after a failed purge;
 			// evict the cache so a later attempt must hydrate that durable state.
 			_accountSafetyStates.TryRemove(accountId, out _);
+			_authenticationDiagnostics?.Purge(accountId);
 		}
 	}
 
@@ -789,10 +799,14 @@ internal sealed class ClaudeCliUsagePoller :
 			versionEvidence.ShouldAppendFailureDiagnostic
 				? versionEvidence.DetectedVersion
 				: null;
-		ProcessResult authResult = await RunCommandAsync(
-			CreateAuthStatusStartInfo(fullExecutablePath, configDirectory),
-			operationTracker,
-			cancellationToken);
+		Guid diagnosticOperationId = Guid.NewGuid();
+		ProcessResult authResult = await RunObservedCommandAsync(
+			accountId, diagnosticOperationId, ClaudeAuthenticationCommand.AuthStatus,
+			configDirectory, validatedVersion,
+			() => RunCommandAsync(
+				CreateAuthStatusStartInfo(fullExecutablePath, configDirectory),
+				operationTracker,
+				cancellationToken));
 
 		if ((authResult.ExitCode != 0) && (authResult.ExitCode != 1))
 		{
@@ -859,17 +873,20 @@ internal sealed class ClaudeCliUsagePoller :
 		{
 			ProcessStartInfo usageStartInfo =
 				CreateStartInfo(fullExecutablePath, configDirectory);
-			usageResult = containedAttemptId is Guid attemptId
-				? await RunCrashContainedUsageCommandAsync(
-					accountId,
-					attemptId,
-					usageStartInfo,
-					safetyState,
-					cancellationToken)
-				: await RunCommandAsync(
-					usageStartInfo,
-					operationTracker,
-					cancellationToken);
+			usageResult = await RunObservedCommandAsync(
+				accountId, diagnosticOperationId, ClaudeAuthenticationCommand.Usage,
+				configDirectory, validatedVersion,
+				() => containedAttemptId is Guid attemptId
+					? RunCrashContainedUsageCommandAsync(
+						accountId,
+						attemptId,
+						usageStartInfo,
+						safetyState,
+						cancellationToken)
+					: RunCommandAsync(
+						usageStartInfo,
+						operationTracker,
+						cancellationToken));
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{
@@ -1161,6 +1178,20 @@ internal sealed class ClaudeCliUsagePoller :
 
 			throw new TimeoutException("Claude Code CLI 路徑解析逾時。");
 		}
+	}
+
+	private Task<ProcessResult> RunObservedCommandAsync(
+		Guid accountId,
+		Guid operationId,
+		ClaudeAuthenticationCommand command,
+		string configDirectory,
+		Version cliVersion,
+		Func<Task<ProcessResult>> runCommand)
+	{
+		return _authenticationDiagnostics is null
+			? runCommand()
+			: _authenticationDiagnostics.RunAsync(accountId, operationId, command,
+				configDirectory, cliVersion, runCommand);
 	}
 
 	private async Task<ProcessResult> RunCommandAsync(

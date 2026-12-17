@@ -2760,10 +2760,26 @@ public sealed class AccountUsageViewModel : INotifyPropertyChanged
 		displayIdentity = null;
 
 		if ((!IsClaude && !IsCodex && !IsCopilot && !IsGrok) ||
-			(CurrentSnapshot is not UsageSnapshot currentSnapshot) ||
-			!CanUsePrivateBindingDisplay(currentSnapshot))
+			(CurrentSnapshot is not UsageSnapshot currentSnapshot))
 		{
 			return false;
+		}
+
+		if (!CanUsePrivateBindingDisplay(currentSnapshot))
+		{
+			if (!IsClaude ||
+				(currentSnapshot.RecoveryAction != UsageRecoveryAction.ConnectAccount) ||
+				(_usageSummarySnapshot is not UsageSnapshot lastConfirmedSnapshot) ||
+				!CanUsePrivateBindingDisplay(lastConfirmedSnapshot) ||
+				!ProviderAccountIdentityRules.Comparer.Equals(
+					Profile.ProviderAccountIdentity,
+					lastConfirmedSnapshot.ProviderAccountIdentity))
+			{
+				return false;
+			}
+
+			// 只沿用同一綁定的顯示資料；目前的登入與用量狀態仍以失敗快照為準。
+			currentSnapshot = lastConfirmedSnapshot;
 		}
 
 		if (!ProviderAccountIdentityRules.TryNormalize(
