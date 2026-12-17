@@ -1,6 +1,6 @@
 # 實作與驗證清單
 
-更新日期：2026-12-15
+更新日期：2026-12-18
 
 讀者：負責 AI Usage Dashboard 開發、測試與交付的人員。本文只列現況、驗證界線與尚待工作。
 
@@ -8,7 +8,16 @@
 
 ## 目前 source
 
-標準安裝提供開始選單捷徑；浮窗與系統匣提供「關於 AI Usage」，可查看及複製完整版本、開啟使用說明與 Releases／問題回報入口。README 包含合成畫面預覽與安裝方式對照，並提供支援、安全回報文件及 Issue 表單。這些公開入口與首輪 Copilot 訂閱解析修正始於正式版本 `1.0.3 / sequence 1017`。目前正式版 `1.0.30 / sequence 1044` 修正 Codex 慢清理及暫缺帳號識別時誤要求重啟／重連；沿用既有背景清理與重試，Updater 保持 `1.0.29`。
+標準安裝提供開始選單捷徑；浮窗與系統匣提供「關於 AI Usage」，可查看及複製完整版本、開啟使用說明與 Releases／問題回報入口。README 包含合成畫面預覽與安裝方式對照，並提供支援、安全回報文件及 Issue 表單。這些公開入口與首輪 Copilot 訂閱解析修正始於正式版本 `1.0.3 / sequence 1017`。目前正式版 `1.0.31 / sequence 1045` 保留需重新連接之 Claude 卡片同一綁定上次確認的 email，並補充既有 auth status／usage 前後的有限診斷；登入失效根因尚未確認，Updater 保持 `1.0.29`。
+
+### Claude 重新連接時的帳號顯示與診斷（1.0.31 已發布）
+
+- [x] 僅在同一綁定下保留上次確認的 email，標示「上次確認」；不同綁定不沿用舊識別。
+- [x] 比較既有 auth status／usage 前後的憑證狀態，異常或狀態改變才記錄並去重；不記錄 token、email、私人路徑或原始 CLI 輸出，也不增加 CLI 呼叫。
+- [x] 本機定向回歸 529／529 通過；同 source Windows CI 通過 4,970 項測試，0 failed／skipped、0 warnings／errors；production coverage 75.07%（50,602／67,405；門檻 70%）。
+- [x] 候選、原 Updater bytes、離線授權及正式匿名下載驗簽；見 [1.0.31 版本說明](docs/releases/1.0.31.md)。
+- [x] 2026-12-18 於既有 Windows x64 標準安裝完成更新並重啟 App，核對 337 個安裝檔案；App 版本、source、sequence、原 Updater bytes 與 Windows 登錄一致。帳號設定與 11 份綁定保持 byte-identical，偏好保留。
+- [x] 原需重新連接的 Claude 卡片在同一綁定下保留原 email，標示「上次確認」；卡片仍要求連接，未重新登入。新版 App 的既有背景查詢已產生該卡片的登入診斷，格式 allowlist 及 email／私人路徑缺席檢查通過；token 值未另行讀取，未新增查詢。
 
 ### Codex 暫時異常自動恢復（1.0.30 已發布）
 
@@ -257,6 +266,16 @@ CLI 來源須通過官方身分及受保護副本檢查，缺少或不符時保�
 上述公開入口及 Copilot 相容性修正已在 `1.0.3` 凍結，真人 CLI 登入／用量驗收仍暫緩；歷史候選的成品與驗收只適用於各自 source，不代替目前正式版本的結果。
 
 ## 目前正式版本
+
+`1.0.31 / sequence 1045` 已正式公開為 stable／latest，沿用同一組凍結成品。 App [source `e4934a388f7d7d65c80767943ffab427d36fe223`](https://github.com/Sokaka/ai-usage-dashboard/commit/e4934a388f7d7d65c80767943ffab427d36fe223)；Updater 沿用 `1.0.29`，來源 `55a09e21f3912c06e7f454958c1cf6e568410606`。成品與驗收見 [1.0.31 版本說明](docs/releases/1.0.31.md)。
+
+- [x] 同 source Windows CI 通過 4,970 項測試，0 failed／skipped、0 warnings／errors；production coverage 75.07%（50,602／67,405；門檻 70%）。
+- [x] 候選建置、六件凍結、原 Updater bytes、離線授權與正式匿名下載驗簽核對。
+- [x] 2026-12-18 於既有 Windows x64 標準安裝完成更新並重啟 App，核對 337 個安裝檔案；App 版本、source、sequence、原 Updater bytes 與 Windows 登錄一致。帳號設定與 11 份綁定保持 byte-identical，偏好保留。
+- [x] 原需重新連接的 Claude 卡片在同一綁定下保留原 email，標示「上次確認」；卡片仍要求連接，未重新登入。新版 App 的既有背景查詢已產生該卡片的登入診斷，格式 allowlist 及 email／私人路徑缺席檢查通過；token 值未另行讀取，未新增查詢。
+- [ ] 完整登入與逐平台真人用量、乾淨 Windows 初裝、sequence 為 null 的實機升級、故障／斷電復原與完整無障礙未重驗；逐平台狀態見 [1.0.31 CLI 表](docs/CLI_COMPATIBILITY.md#1031)。
+
+### 1.0.30 歷史正式版
 
 `1.0.30 / sequence 1044` 已正式公開為 stable／latest，沿用同一組凍結成品。 App [source `7d2be15ebbc637f38bd2883fa2ffbcefeef590c4`](https://github.com/Sokaka/ai-usage-dashboard/commit/7d2be15ebbc637f38bd2883fa2ffbcefeef590c4)；Updater 沿用 `1.0.29`，來源 `55a09e21f3912c06e7f454958c1cf6e568410606`。SDK `10.0.405`、runtime `10.0.16`；成品與驗收見 [1.0.30 版本說明](docs/releases/1.0.30.md)。
 
