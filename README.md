@@ -11,7 +11,7 @@
 <p align="center">
   <a href="#requirements"><img src="https://img.shields.io/badge/Windows-x64-0078D4" alt="Windows x64"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Code_License-MIT-green" alt="Project code licensed under MIT"></a>
-  <a href="#current-release"><img src="https://img.shields.io/badge/Status-v1.0.31-0078D4" alt="Current stable version 1.0.31"></a>
+  <a href="#current-release"><img src="https://img.shields.io/badge/Status-v1.0.32-0078D4" alt="Current stable version 1.0.32"></a>
 </p>
 
 <p align="center">
@@ -39,12 +39,13 @@ exports and imports. Detailed guides and release notes are in Traditional Chines
 
 ## Current release
 
-The current stable version is **`1.0.31`**. [Download](https://github.com/Sokaka/ai-usage-dashboard/releases/tag/v1.0.31) · [Release notes](docs/releases/1.0.31.md)
+The current stable version is **`1.0.32`**. [Download](https://github.com/Sokaka/ai-usage-dashboard/releases/tag/v1.0.32) · [Release notes](docs/releases/1.0.32.md)
 
-Claude cards that need reconnection retain the last confirmed email for the same account binding,
-so you can identify the account before reconnecting. Existing authentication and usage checks now
-record limited diagnostics without credentials or extra CLI calls; the cause of sign-in expiry remains unconfirmed.
-App is `1.0.31`; Updater reuses the original `1.0.29` bytes, with bundled .NET 10 LTS runtime `10.0.16`.
+Claude authentication diagnostics now record fixed categories for reported invalid grants,
+failed refreshes, and refresh operations still in progress. The app keeps raw output and
+credentials out of diagnostics, adds no CLI calls, and leaves unrecognized errors as unknown.
+These markers do not establish the cause of sign-in expiry.
+App is `1.0.32`; Updater reuses the original `1.0.29` bytes, with bundled .NET 10 LTS runtime `10.0.16`.
 Existing accounts and preferences remain compatible; this update does not change component terms.
 
 On the first upgrade through the old Updater `1.0.16`, its completion message may still be in Chinese.
@@ -111,7 +112,7 @@ Choose a download from the current version's GitHub Release:
    `app\AiUsageDashboard.App.exe`.
    Do not download GitHub's automatically generated **Source code** ZIP.
 
-For App `1.0.31`, the portable ZIP is `AiUsageDashboard-1.0.31-win-x64.zip`.
+For App `1.0.32`, the portable ZIP is `AiUsageDashboard-1.0.32-win-x64.zip`.
 The standard Updater is `AiUsageDashboard-Updater-1.0.29-win-x64.exe`, reused from `1.0.29`.
 Use the actual filenames listed on the Release page; the Updater version can differ from the app version.
 
