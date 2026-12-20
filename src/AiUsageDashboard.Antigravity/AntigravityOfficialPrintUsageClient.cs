@@ -2581,13 +2581,15 @@ internal sealed class WindowsAntigravityOfficialPrintProcessRunner :
 		ProcessStartInfo startInfo,
 		string jobName,
 		Func<CancellationToken, Task>? beforeStartAsync,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken,
+		Action<ReadOnlyMemory<byte>>? observeStandardError = null)
 	{
 		return RunCoreAsync(
 			startInfo,
 			jobName,
 			beforeStartAsync,
-			cancellationToken);
+			cancellationToken,
+			observeStandardError);
 	}
 
 	public async Task<bool> TryRecoverInterruptedAttemptAsync(
@@ -2647,7 +2649,8 @@ internal sealed class WindowsAntigravityOfficialPrintProcessRunner :
 		ProcessStartInfo startInfo,
 		string jobName,
 		Func<CancellationToken, Task>? beforeStartAsync,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken,
+		Action<ReadOnlyMemory<byte>>? observeStandardError = null)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 		ValidateRedirectedJobStartInfo(startInfo, jobName);
@@ -2676,7 +2679,8 @@ internal sealed class WindowsAntigravityOfficialPrintProcessRunner :
 				process.StandardError,
 				MaximumStderrBytes,
 				saveBytes: false,
-				linkedSource.Token);
+				linkedSource.Token,
+				observeStandardError);
 
 			int exitCode = await process.WaitForExitAsync(linkedSource.Token);
 			BoundedReadResult stdout = await stdoutTask;
@@ -3032,7 +3036,8 @@ internal sealed class WindowsAntigravityOfficialPrintProcessRunner :
 		Stream stream,
 		int maximumSavedBytes,
 		bool saveBytes,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken,
+		Action<ReadOnlyMemory<byte>>? observeBytes = null)
 	{
 		byte[] buffer = new byte[8192];
 		MemoryStream? saved = saveBytes
@@ -3052,10 +3057,28 @@ internal sealed class WindowsAntigravityOfficialPrintProcessRunner :
 					break;
 				}
 
+				long bytesReadBeforeChunk = totalBytes;
 				hadAnyBytes = true;
 				totalBytes = totalBytes > long.MaxValue - read
 					? long.MaxValue
 					: totalBytes + read;
+
+				if ((observeBytes is not null) && (bytesReadBeforeChunk < maximumSavedBytes))
+				{
+					int bytesToObserve = checked((int)Math.Min(
+						read,
+						maximumSavedBytes - bytesReadBeforeChunk));
+					try
+					{
+						// observer 僅借用本次緩衝區；診斷失敗不能影響輸出排空或命令結果。
+						observeBytes(buffer.AsMemory(0, bytesToObserve));
+					}
+					catch (Exception exception)
+					{
+						Trace.TraceWarning("Official CLI output diagnostic observer failed ({0}).", exception.GetType().Name);
+						observeBytes = null;
+					}
+				}
 
 				if ((saved is not null) && (saved.Length < maximumSavedBytes))
 				{
