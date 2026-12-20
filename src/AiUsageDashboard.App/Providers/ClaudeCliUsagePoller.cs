@@ -81,7 +81,8 @@ internal sealed class ClaudeCliUsagePoller :
 	internal sealed record ProcessResult(
 		int ExitCode,
 		string StandardOutput,
-		string StandardError);
+		string StandardError,
+		ClaudeAuthenticationErrorSignals? AuthenticationErrorSignals = null);
 
 	private const int MaximumStandardErrorBytes = 64 * 1024;
 	private const int MaximumStandardOutputBytes = 1024 * 1024;
@@ -2241,12 +2242,14 @@ internal sealed class ClaudeCliUsagePoller :
 	{
 		try
 		{
+			ClaudeAuthenticationErrorClassifier authenticationErrors = new();
 			using AntigravityOfficialPrintProcessResult result =
 				await processRunner.RunAsync(
 					startInfo,
 					jobName,
 					beforeStartAsync,
-					cancellationToken);
+					cancellationToken,
+					observeStandardError: authenticationErrors.Observe);
 
 			if (result.StdoutLimitExceeded || result.StderrLimitExceeded)
 			{
@@ -2262,7 +2265,8 @@ internal sealed class ClaudeCliUsagePoller :
 			return new ProcessResult(
 				result.ExitCode,
 				standardOutput,
-				standardError);
+				standardError,
+				authenticationErrors.Signals);
 		}
 		catch (AntigravityOfficialPrintProcessRunException exception)
 		{

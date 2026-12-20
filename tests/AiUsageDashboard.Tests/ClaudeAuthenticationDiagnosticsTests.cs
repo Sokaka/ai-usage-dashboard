@@ -258,6 +258,111 @@ public sealed class ClaudeAuthenticationDiagnosticsTests
 		writer.WriteByte((byte)'{');
 	}
 
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task PollAsync_WhenSuccessfulUsageLosesCredentials_RecordsReportedSignalsWithoutChangingTheResult(
+		bool usesContainedSignals)
+	{
+		using PollFixture fixture = new();
+		int commandCount = 0;
+		ClaudeCliUsagePoller poller = fixture.CreatePoller(startInfo =>
+		{
+			commandCount++;
+			ClaudeCliUsagePoller.ProcessResult result = CreateSuccessfulResult(startInfo);
+			if (startInfo.ArgumentList[0] != "-p")
+			{
+				return result;
+			}
+			File.WriteAllText(fixture.CredentialsPath, "{}");
+			return result with
+			{
+				StandardError = usesContainedSignals
+					? "Claude CLI wrote to standard error."
+					: "invalid_grant synthetic-access-secret synthetic-refresh-secret person@example.com C:/private-profile",
+				AuthenticationErrorSignals = usesContainedSignals
+					? ClaudeAuthenticationErrorSignals.InvalidGrantReported : null
+			};
+		});
+
+		ClaudeUsagePollResult result = await poller.PollAsync(Guid.NewGuid());
+
+		Assert.Contains("Current session: 25% used", result.Output);
+		Assert.Equal(3, commandCount);
+		string entry = Assert.Single(fixture.Entries);
+		Assert.Contains("step=Usage;", entry);
+		Assert.Contains("exit=0;", entry);
+		Assert.Contains("stderr_present=True; auth_signals=InvalidGrantReported;", entry);
+		Assert.DoesNotContain("C:/private-profile", entry);
+		Assert.DoesNotContain("Claude CLI wrote to standard error.", entry);
+		AssertPrivateValuesAreAbsent(entry, fixture.ConfigDirectory);
+	}
+
+	[Fact]
+	public async Task PollAsync_WhenCliReportsIncompleteRefresh_LogsItWithoutInventingCredentialLoss()
+	{
+		using PollFixture fixture = new();
+		ClaudeCliUsagePoller poller = fixture.CreatePoller(startInfo =>
+			startInfo.ArgumentList[0] == "-p"
+				? CreateSuccessfulResult(startInfo) with
+				{
+					StandardError = "OAuth refresh still in flight after 2000ms; exiting without waiting further"
+				}
+				: CreateSuccessfulResult(startInfo));
+
+		ClaudeUsagePollResult result = await poller.PollAsync(Guid.NewGuid());
+
+		Assert.Contains("Current session: 25% used", result.Output);
+		string entry = Assert.Single(fixture.Entries);
+		Assert.Contains("auth_signals=RefreshIncompleteReported;", entry);
+		Assert.Equal(2, entry.Split("\"HasAccessToken\":true", StringSplitOptions.None).Length - 1);
+		Assert.DoesNotContain("exiting without waiting further", entry);
+		AssertPrivateValuesAreAbsent(entry, fixture.ConfigDirectory);
+	}
+
+	[Fact]
+	public async Task PollAsync_WhenReportedErrorChanges_RecordsNewSignalAndDeduplicatesRepeats()
+	{
+		using PollFixture fixture = new();
+		string error = "unclassified private-stderr-marker";
+		ClaudeCliUsagePoller poller = fixture.CreatePoller(startInfo =>
+			startInfo.ArgumentList[0] == "auth"
+				? new ClaudeCliUsagePoller.ProcessResult(1, LoggedOutJson, error)
+				: CreateSuccessfulResult(startInfo));
+		Guid accountId = Guid.NewGuid();
+
+		await Assert.ThrowsAsync<ClaudeUsageNotConfiguredException>(() => poller.PollAsync(accountId));
+		await Assert.ThrowsAsync<ClaudeUsageNotConfiguredException>(() => poller.PollAsync(accountId));
+		Assert.Contains("auth_signals=unknown;", Assert.Single(fixture.Entries));
+		error = "invalid_grant private-stderr-marker";
+		await Assert.ThrowsAsync<ClaudeUsageNotConfiguredException>(() => poller.PollAsync(accountId));
+		await Assert.ThrowsAsync<ClaudeUsageNotConfiguredException>(() => poller.PollAsync(accountId));
+
+		Assert.Equal(2, fixture.Entries.Count);
+		Assert.Contains("auth_signals=InvalidGrantReported;", fixture.Entries[1]);
+		Assert.All(fixture.Entries, entry => AssertPrivateValuesAreAbsent(entry, fixture.ConfigDirectory));
+	}
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(8)]
+	public async Task RunAsync_WithUnrecognizedOrAbsentCapturedSignals_RecordsUnknown(int capturedSignals)
+	{
+		using PollFixture fixture = new();
+		ClaudeCliUsagePoller.ProcessResult result = new(1, LoggedOutJson,
+			"invalid_grant private-stderr-marker", (ClaudeAuthenticationErrorSignals)capturedSignals);
+
+		ClaudeCliUsagePoller.ProcessResult observed = await fixture.Diagnostics.RunAsync(
+			Guid.NewGuid(), Guid.NewGuid(), ClaudeAuthenticationCommand.AuthStatus,
+			fixture.ConfigDirectory, new Version(2, 1, 353), () => Task.FromResult(result));
+
+		Assert.Same(result, observed);
+		string entry = Assert.Single(fixture.Entries);
+		Assert.Contains("auth_signals=unknown;", entry);
+		Assert.DoesNotContain("InvalidGrantReported", entry);
+		AssertPrivateValuesAreAbsent(entry, fixture.ConfigDirectory);
+	}
+
 	private static ClaudeCliUsagePoller.ProcessResult CreateSuccessfulResult(ProcessStartInfo startInfo)
 	{
 		string output = startInfo.ArgumentList[0] switch

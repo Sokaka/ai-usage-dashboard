@@ -31,6 +31,10 @@ internal sealed class ClaudeAuthenticationDiagnostics
 	private const int AccessTokenField = 1;
 	private const int RefreshTokenField = 2;
 	private const int ExpiryField = 4;
+	private const ClaudeAuthenticationErrorSignals KnownAuthenticationErrorSignals =
+		ClaudeAuthenticationErrorSignals.InvalidGrantReported |
+		ClaudeAuthenticationErrorSignals.RefreshFailedReported |
+		ClaudeAuthenticationErrorSignals.RefreshIncompleteReported;
 	private const string OAuthPresentState = "oauth-present";
 	private const string OAuthAbsentState = "oauth-absent";
 	private const string MissingState = "missing";
@@ -103,13 +107,21 @@ internal sealed class ClaudeAuthenticationDiagnostics
 			bool? loggedIn = command == ClaudeAuthenticationCommand.AuthStatus && result is not null
 				? ReadLoggedIn(result.StandardOutput)
 				: null;
+			bool? hasStandardError = result is null ? null : !string.IsNullOrEmpty(result.StandardError);
+			ClaudeAuthenticationErrorSignals signals = result?.AuthenticationErrorSignals ??
+				ClaudeAuthenticationErrorClassifier.Classify(result?.StandardError ?? string.Empty);
+			if ((signals & ~KnownAuthenticationErrorSignals) != 0)
+			{
+				signals = ClaudeAuthenticationErrorSignals.None;
+			}
 			bool lostCredentials =
 				((before.State == OAuthPresentState) && (after.State != OAuthPresentState)) ||
 				(before.HasAccessToken && !after.HasAccessToken) ||
 				(before.HasRefreshToken && !after.HasRefreshToken);
 			bool failed = (loggedIn == false) || (commandFailure is not null) ||
 				(result?.ExitCode != 0) || lostCredentials ||
-				(before.ErrorType is not null) || (after.ErrorType is not null);
+				(before.ErrorType is not null) || (after.ErrorType is not null) ||
+				(signals != ClaudeAuthenticationErrorSignals.None);
 			if (!failed)
 			{
 				if (loggedIn == true)
@@ -119,9 +131,11 @@ internal sealed class ClaudeAuthenticationDiagnostics
 				return;
 			}
 
+			string authenticationSignals = signals == ClaudeAuthenticationErrorSignals.None
+				? "unknown" : signals.ToString();
 			string failureKey = $"{command};{after.State};{after.HasAccessToken};" +
 				$"{after.HasRefreshToken};{after.Expiry};{after.ErrorType};" +
-				$"{loggedIn};{result?.ExitCode};{commandFailure?.GetType().Name}";
+				$"{loggedIn};{result?.ExitCode};{commandFailure?.GetType().Name};{hasStandardError};{authenticationSignals}";
 			if (_lastFailures.TryGetValue(accountId, out string? previous) &&
 				string.Equals(previous, failureKey, StringComparison.Ordinal))
 			{
@@ -131,6 +145,7 @@ internal sealed class ClaudeAuthenticationDiagnostics
 				$"cli={cliVersion}; exit={result?.ExitCode.ToString() ?? "unavailable"}; " +
 				$"exception={commandFailure?.GetType().Name ?? "none"}; " +
 				$"elapsed_ms={(long)elapsed.TotalMilliseconds}; logged_in={loggedIn?.ToString() ?? "unknown"}; " +
+				$"stderr_present={hasStandardError?.ToString() ?? "unknown"}; auth_signals={authenticationSignals}; " +
 				$"before={JsonSerializer.Serialize(before)}; after={JsonSerializer.Serialize(after)}";
 			if (_writeDiagnostic("claude-authentication", summary).WasWritten)
 			{
