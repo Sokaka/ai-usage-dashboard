@@ -11,7 +11,7 @@
 <p align="center">
   <a href="#環境需求"><img src="https://img.shields.io/badge/Windows-x64-0078D4" alt="Windows x64"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Code_License-MIT-green" alt="自有程式碼採 MIT 授權"></a>
-  <a href="#目前版本"><img src="https://img.shields.io/badge/Status-v1.0.32-0078D4" alt="目前正式版本 1.0.32"></a>
+  <a href="#目前版本"><img src="https://img.shields.io/badge/Status-v1.0.33-0078D4" alt="目前正式版本 1.0.33"></a>
 </p>
 
 <p align="center">
@@ -33,11 +33,12 @@
 
 ## 目前版本
 
-目前正式版本為 **`1.0.32`**。[下載最新版](https://github.com/Sokaka/ai-usage-dashboard/releases/tag/v1.0.32) · [版本說明](docs/releases/1.0.32.md)
+目前正式版本為 **`1.0.33`**。[下載最新版](https://github.com/Sokaka/ai-usage-dashboard/releases/tag/v1.0.33) · [版本說明](docs/releases/1.0.33.md)
 
-Claude 登入診斷新增固定錯誤類別，可記錄 CLI 回報的 invalid grant、refresh 失敗或 refresh 尚在進行中的訊號。
-原始輸出與憑證不寫入診斷，不增加 CLI 呼叫；未知錯誤仍保留 unknown，這些訊號不代表已查明登入失效根因。
-App 為 `1.0.32`，Updater 沿用 `1.0.29` 原始成品；內附 .NET 10 LTS runtime `10.0.16`。既有帳號與偏好維持相容，本版不變更元件條款。
+Claude 卡片現在能顯示跨年的週用量重置時間，無論 Claude Code 是否列出年份。
+若無法確認日期或時區，卡片仍顯示用量百分比，重置時間則維持「未提供」。
+
+App `1.0.33` 內附 .NET 10 LTS runtime `10.0.16`，沿用 Updater `1.0.29` 原始成品。帳號與偏好設定的格式及元件條款維持不變。
 
 第一次透過舊 `1.0.16` Updater 升級時，完成提示仍可能是中文；新版接手後使用所選語系，見[升級說明](docs/releases/1.0.18.md#升級)。
 
@@ -84,7 +85,7 @@ App 為 `1.0.32`，Updater 沿用 `1.0.29` 原始成品；內附 .NET 10 LTS run
 | **一般安裝：Updater** | `AiUsageDashboard-Updater-<version>-win-x64.exe` | Updater 也能首次安裝。以一般使用者權限執行，安裝後從開始選單搜尋 **AI Usage**；保留 Updater 供日後更新。 |
 | **免安裝：完整 ZIP** | `AiUsageDashboard-<version>-win-x64.zip` | 完整解壓到新資料夾後，執行其中的 App；不要下載 GitHub 自動產生的 Source code ZIP。 |
 
-App `1.0.32` 的免安裝檔為 `AiUsageDashboard-1.0.32-win-x64.zip`；一般安裝沿用 `AiUsageDashboard-Updater-1.0.29-win-x64.exe`。請依 Release 上的實際檔名下載。
+App `1.0.33` 的免安裝檔為 `AiUsageDashboard-1.0.33-win-x64.zip`；一般安裝沿用 `AiUsageDashboard-Updater-1.0.29-win-x64.exe`。請依 Release 上的實際檔名下載。
 
 依[安裝與第一次啟動](使用說明.md#安裝與第一次啟動)操作、閱讀並接受適用條款，再新增帳號，透過服務的官方登入流程完成連接。
 
