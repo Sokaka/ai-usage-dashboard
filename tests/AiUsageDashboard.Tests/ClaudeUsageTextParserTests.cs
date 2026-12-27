@@ -72,6 +72,49 @@ public sealed class ClaudeUsageTextParserTests
 				new DateTimeOffset(2026, 8, 22, 4, 27, 44, TimeSpan.Zero)));
 	}
 
+	[Theory]
+	[InlineData("Jan 1, 11am")]
+	[InlineData("Jan 1, 2027, 11am")]
+	[InlineData("Jan 1, 2027 at 11am")]
+	public void Parse_WithNewYearWeeklyReset_UsesTheReportedLocalDate(string reset)
+	{
+		string output = $"""
+			You are currently using your subscription to power your Claude Code usage
+
+			Current week (all models): 35% used · day 3 of 7 · resets {reset} (Asia/Taipei)
+			Current week (Fable): 60% used · resets {reset} (Asia/Taipei)
+			""";
+		DateTimeOffset observedAt = new(2026, 12, 27, 10, 0, 0, TimeSpan.Zero);
+
+		ClaudeUsageTextParser.Result result = ClaudeUsageTextParser.Parse(output, observedAt);
+
+		Assert.Equal(2, result.Metrics.Count);
+		Assert.All(result.Metrics, metric => Assert.Equal(
+			new DateTimeOffset(2027, 1, 1, 11, 0, 0, TimeSpan.FromHours(8)),
+			metric.ResetsAt));
+	}
+
+	[Theory]
+	[InlineData("Jan 1, 2026, 11am")]
+	[InlineData("Jan 1, 2028, 11am")]
+	[InlineData("Jan 4, 2027, 11am")]
+	public void Parse_WithNewYearResetOutsideWindow_KeepsPercentWithoutGuessingYear(string reset)
+	{
+		string output = $"""
+			You are currently using your subscription to power your Claude Code usage
+
+			Current week (all models): 35% used · resets {reset} (Asia/Taipei)
+			""";
+
+		ClaudeUsageTextParser.Result result = ClaudeUsageTextParser.Parse(
+			output,
+			new DateTimeOffset(2026, 12, 27, 10, 0, 0, TimeSpan.Zero));
+
+		UsageMetric metric = Assert.Single(result.Metrics);
+		Assert.Equal(35, metric.UsedPercent);
+		Assert.Null(metric.ResetsAt);
+	}
+
 	[Fact]
 	public void Parse_WithHourWithoutMinutes_ParsesResetTime()
 	{

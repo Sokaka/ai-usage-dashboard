@@ -367,7 +367,7 @@ Claude 的驗證與綁定保留 `auth status` 的原始 `subscriptionType`。用
 
 這項執行後檢查只能偵測異常的模型呼叫（invocation），無法撤銷第一次異常呼叫可能已產生的額度（quota）或費用。`/usage` 回傳的是人類可讀文字，不是具版本的機器可讀額度格式（machine-readable quota schema），因此此功能維持實驗標示；CLI 文案或最外層結果格式（result envelope）改變時，解析器會停止採用結果。
 
-Claude 用量文字仍要求合法的 all-models 週額度，但允許來源不回傳 session／5 小時額度。每行保留固定的 quota 標題與整數百分比（0–100），後續以 ` · ` 分隔附加片段；`resets …` 可位於這些片段的任意位置，`day X of Y`、pace 等非核心說明不影響額度或重置時間。新舊格式可以混用；空白片段、重複 reset，以及帶百分比、`used`、`reset`／`resets` 或核心標題而無法辨識的片段仍拒絕。非零額度仍須提供 reset；未知時區或無法確認時間時保留百分比、不猜測重置時間。跨行重複 quota 以核心值判定衝突，不比較非核心說明。零 turn／token／cost 檢查維持不變，解析器只建立來源實際回傳的 metric。
+Claude 用量文字仍要求合法的 all-models 週額度，但允許來源不回傳 session／5 小時額度。每行保留固定的 quota 標題與整數百分比（0–100），後續以 ` · ` 分隔附加片段；`resets …` 可位於這些片段的任意位置，`day X of Y`、pace 等非核心說明不影響額度或重置時間。新舊格式可以混用；空白片段、重複 reset，以及帶百分比、`used`、`reset`／`resets` 或核心標題而無法辨識的片段仍拒絕。非零額度仍須提供 reset。重置日期可省略年份或明列四位年份。明列年份時只採用該年，省略時依回報時區與額度週期判斷跨年日期。未知時區或無法確認時間時保留百分比、不猜測重置時間。跨行重複 quota 以核心值判定衝突，不比較非核心說明。零 turn／token／cost 檢查維持不變，解析器只建立來源實際回傳的 metric。
 
 Claude 卡片已有用量 metric 時，除 `ultra` 外，其他或未知方案都保留 5 小時用量列：缺少這項 metric 時，在顯示層補上「未提供」（Not provided），`UsedPercent=null`；來源已回傳 0% 時仍保留，沒有重置資訊則顯示「未提供重置時間」。`ultra` 缺少 5 小時 metric 時不補列；來源已回傳 0%、`ResetsAt` 為空且沒有 `ResetDisplayValue` 時隱藏，其他來源回傳的 5 小時用量保留。完全沒有用量 metric 時不補列。placeholder 不寫入原始 snapshot 或快取，也不參與原始額度排序。卡片摘要與用量列採相同規則，Ready／Stale、舊快取及語系切換皆適用。缺少或無法解析重置時間不作為 Ultra 的判定依據。
 
