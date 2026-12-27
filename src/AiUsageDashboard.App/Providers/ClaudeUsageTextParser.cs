@@ -37,6 +37,7 @@ internal static class ClaudeUsageTextParser
 	private static readonly Regex ResetRegex = new(
 		"^(?<month>Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) " +
 		"(?<day>[1-9]|[12][0-9]|3[01]), " +
+		"(?:(?<year>[0-9]{4})(?:, | at ))?" +
 		"(?<hour>[1-9]|1[0-2])(?::(?<minute>[0-5][0-9]))?" +
 		"(?<period>am|pm) " +
 		"\\((?<zone>UTC|[A-Za-z0-9._+-]+/[A-Za-z0-9._+/-]+)\\)$",
@@ -371,11 +372,19 @@ internal static class ClaudeUsageTextParser
 			return null;
 		}
 
+		int? reportedYear = match.Groups["year"].Success
+			? int.Parse(match.Groups["year"].ValueSpan, CultureInfo.InvariantCulture)
+			: null;
 		DateTimeOffset observedInZone = TimeZoneInfo.ConvertTime(observedAt, timeZone);
 		List<DateTimeOffset> candidates = new(3);
 
 		for (int year = observedInZone.Year - 1; year <= observedInZone.Year + 1; year++)
 		{
+			if ((reportedYear is not null) && (year != reportedYear))
+			{
+				continue;
+			}
+
 			DateTime localTime;
 
 			try
